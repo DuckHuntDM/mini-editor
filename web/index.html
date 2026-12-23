@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Editor</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d1d1d'/><path d='M8 9h16v3H8zm0 6h10v3H8zm0 6h13v3H8z' fill='%234b9cf5'/></svg>">
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<main id="inicio" hidden>
+  <header><h1>Mini Editor</h1><p>Abra um projeto ou recupere um vídeo que já foi entregue.</p><input id="busca" type="search" placeholder="Buscar por cliente ou vídeo" aria-label="Buscar"></header>
+  <nav id="clientes" aria-label="Clientes"></nav>
+  <div id="lc"></div>
+</main>
+<div id="app" hidden>
+  <header id="topo">
+    <nav><button id="voltar" title="Voltar aos projetos" aria-label="Voltar aos projetos"><svg viewBox="0 0 16 16"><path d="M8 1.500l7 6h-2V14H9.500v-4h-3v4H3V7.500H1z"/></svg></button><button id="importa" title="Importar imagem, vídeo ou áudio">Importar</button><button aria-current="page">Editar</button><button id="exporta" title="Exportar vídeo (Ctrl+M)">Exportar</button></nav>
+    <strong id="nome"></strong>
+    <div class="acoes"><span id="carga"></span><span id="salvo" role="status"></span><button id="ouvir" hidden title="O painel do Claude não toca som. No navegador o áudio sai normal.">Abrir com som no navegador</button><button id="desfaz" title="Desfazer (Ctrl+Z)">Desfazer</button><button id="refaz" title="Refazer (Ctrl+Shift+Z)">Refazer</button><button id="atalhos">Atalhos</button><button id="salva" class="pri" title="Salvar agora (Ctrl+S). O editor também salva sozinho.">Salvar</button></div>
+  </header>
+  <div id="mesa">
+    <div id="esqd">
+      <div id="cima">
+        <section class="painel" id="pA"><div class="abas" id="abasA" role="tablist"></div><div id="dir" class="miolo"></div><div id="txt" class="miolo" hidden></div><div id="orig" class="miolo" hidden></div><output class="tcp" id="tc3"></output></section>
+        <div class="dv" data-v="wA" title="Arraste para redimensionar"></div>
+        <section class="painel" id="pB"><div class="abas" id="abas" role="tablist"></div><div id="aba" class="miolo"></div></section>
+      </div>
+      <div class="dh" data-v="hB" title="Arraste para redimensionar"></div>
+      <div id="baixo">
+        <div id="tools" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical">
+      <button data-f="v" title="Seleção (V)" aria-label="Seleção"><svg viewBox="0 0 16 16"><path d="M3 1l10 8-5 .6L5.500 14z"/></svg></button>
+      <button data-f="c" title="Lâmina (C): clique num item para dividir" aria-label="Lâmina"><svg viewBox="0 0 16 16"><path d="M2 9L10 1l4 4-8 8zM5.500 8.500l1.500 1.500 4-4L9.500 4.500zM1 14h5v1H1z"/></svg></button>
+      <button data-f="y" title="Deslizar conteúdo (Y): muda o trecho do clipe sem mover o corte" aria-label="Deslizar conteúdo"><svg viewBox="0 0 16 16"><path d="M1 3h2v10H1zM13 3h2v10h-2zM7 5v2h2V5l3 3-3 3V9H7v2L4 8z"/></svg></button>
+      <button data-f="h" title="Mão (H): arrasta a timeline" aria-label="Mão"><svg viewBox="0 0 16 16"><path d="M4 8V4a1 1 0 012 0v3h.5V2.500a1 1 0 012 0V7H9V3a1 1 0 012 0v4.500h.5V5a1 1 0 012 0v5c0 3-2 5-4.500 5C6.500 15 5.500 14 4.500 12L2 8.500c-.5-1 .8-1.500 1.300-.9z"/></svg></button>
+      <button data-f="z" title="Zoom (Z): clique aproxima, Alt+clique afasta" aria-label="Zoom"><svg viewBox="0 0 16 16"><path d="M6.500 1a5.500 5.500 0 014.400 8.800l4 4-1.200 1.200-4-4A5.500 5.500 0 116.500 1zm0 1.600a3.900 3.900 0 100 7.800 3.900 3.900 0 000-7.800z"/></svg></button>
+      <button data-f="t" title="Texto (T): clique na imagem para escrever" aria-label="Texto"><svg viewBox="0 0 16 16"><path d="M2 2h12v3.500h-1.500V4H9v8.500h2V14H5v-1.500h2V4H3.500v1.500H2z"/></svg></button>
+    </div>
+        <section class="painel" id="linha"><div class="abas"><span class="ab" id="nome3"></span><span class="meio"></span><button id="ztudo" title="Ver o vídeo inteiro (\)">Ver tudo</button><button id="zmenos" title="Afastar (−)" aria-label="Afastar a timeline">−</button><input id="zoom" type="range" min="0" max="100" step=".1" value="40" aria-label="Zoom da timeline" title="Zoom da timeline (+ e −, ou Ctrl + roda do mouse). No máximo, cada quadro fica separado"><button id="zmais" title="Aproximar (+)" aria-label="Aproximar a timeline">+</button></div>
+          <div id="rol"><div id="pista"><canvas id="regua" height="50"></canvas><div id="canto"><output id="tc2"></output><div><button id="ima" title="Encaixar nos cortes (S)" aria-label="Encaixar nos cortes" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M3 14V7a5 5 0 0110 0v7h-3.500V7a1.500 1.500 0 00-3 0v7zM3 11h3.500v1.200H3zM9.500 11H13v1.200H9.500z" fill-rule="evenodd"/></svg></button><button id="junto" title="Mover junto: legendas, inserts e efeitos acompanham o pedaço do vídeo que você arrastar" aria-label="Mover junto" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M6.500 9.500a3 3 0 010-4.200l2.600-2.600a3 3 0 014.200 4.200l-1.500 1.500-1.100-1.100 1.500-1.500a1.400 1.400 0 00-2-2L7.600 6.400a1.400 1.400 0 000 2zM9.500 6.500a3 3 0 010 4.200l-2.600 2.600a3 3 0 01-4.200-4.200l1.500-1.500 1.100 1.100-1.500 1.500a1.400 1.400 0 002 2l2.600-2.600a1.400 1.400 0 000-2z"/></svg></button><button id="corta" title="Dividir no cursor (Ctrl+K)" aria-label="Dividir no cursor"><svg viewBox="0 0 16 16"><path d="M7.300 1h1.400v14H7.300zM1 4h5v8H1zm1.300 1.300v5.400h2.400V5.300zM10 4h5v8h-5zm1.300 1.300v5.400h2.400V5.300z" fill-rule="evenodd"/></svg></button><button id="dupl" title="Duplicar. Na timeline: Alt + arrastar" aria-label="Duplicar"><svg viewBox="0 0 16 16"><path d="M2 2h9v2.500H9.700V3.300H3.300v6.400h1.200V11H2zM5.500 5.500H14V14H5.500z" fill-rule="evenodd"/></svg></button><button id="apaga" title="Apagar (Delete)" aria-label="Apagar"><svg viewBox="0 0 16 16"><path d="M6 1h4v1.500h4V4H2V2.500h4zM3 5h10l-.7 10H3.700z"/></svg></button></div></div><div id="faixas"></div><div id="agulha"></div></div></div></section>
+        <div id="medidor" title="Nível do áudio" aria-hidden="true"><div><i></i></div><div><i></i></div><span style="top:0%">0</span><span style="top:10%">-6</span><span style="top:20%">-12</span><span style="top:30%">-18</span><span style="top:40%">-24</span><span style="top:50%">-30</span><span style="top:60%">-36</span><span style="top:70%">-42</span><span style="top:80%">-48</span><span style="top:90%">-54</span></div>
+      </div>
+    </div>
+    <div class="dv" data-v="wP" title="Arraste para redimensionar"></div>
+    <section class="painel" id="palco"><div class="abas"><span class="ab">Programa: <span id="nome2"></span></span></div>
+      <div id="quadro"><canvas id="tela"></canvas><div id="caixa" hidden><i></i></div><div id="guia" hidden></div></div>
+      <div id="ctl"><div class="l1"><output id="tempo" title="Posição do cursor">00:00:00:00</output><select id="ajuste" aria-label="Zoom do Programa" title="Zoom do Programa"><option value="">Ajustar</option><option value=".25">25%</option><option value=".5">50%</option><option value=".75">75%</option><option value="1">100%</option></select><select id="veloc" aria-label="Velocidade da prévia" title="Velocidade da prévia (L acelera). O vídeo exportado sai em 1x."><option value="1">1x</option><option value="1.25">1,25x</option><option value="1.5">1,5x</option><option value="2">2x</option></select><output id="total" title="Duração"></output></div>
+        <div id="barra" title="Clique ou arraste para ir a um ponto do vídeo"><i></i></div>
+        <div class="l3"><label title="Mostra o que cada plataforma coloca por cima do vídeo. Não sai na exportação."><select id="segura" aria-label="Área segura"><option value="">Área segura</option></select></label><div class="tr"><button id="ant" title="Corte anterior (↑)" aria-label="Corte anterior"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button><button id="menos" title="Quadro anterior (←)" aria-label="Quadro anterior"><svg viewBox="0 0 16 16"><path d="M10 3v10L4 8zM11 3h2v10h-2z"/></svg></button><button id="play" title="Tocar ou pausar (espaço)" aria-label="Tocar"><svg viewBox="0 0 16 16"><path class="t" d="M4 2l10 6-10 6z"/><path class="p" d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button><button id="mais" title="Próximo quadro (→)" aria-label="Próximo quadro"><svg viewBox="0 0 16 16"><path d="M6 3v10l6-5zM3 3h2v10H3z"/></svg></button><button id="prox" title="Próximo corte (↓)" aria-label="Próximo corte"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button></div><span></span></div></div></section>
+  </div>
+</div>
+<dialog id="dlg"><h2 id="dt"></h2><div id="dm"></div><progress id="dp" max="1"></progress><div id="db"></div></dialog>
+<div id="aviso" role="alert" hidden></div>
+<input id="arq" type="file" multiple accept="image/*,video/*,audio/*" hidden>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

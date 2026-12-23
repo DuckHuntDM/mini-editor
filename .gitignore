@@ -1,0 +1,16 @@
+# dados locais: chave, pastas e nomes de clientes
+config.json
+*.chave
+.env*
+cache/
+node_modules/
+# material de clientes e presets particulares
+plugins/
+tools/assets/grade.cube
+tools/assets/nome.png
+web/galaxia.jpg
+EDITOR/
+*.mp4
+*.mov
+*.MOV
+__pycache__/

@@ -1,0 +1,8 @@
+{
+  "porta": 4680,
+  "raizes": ["~/Videos/Clientes"],
+  "clientes": [
+    { "nome": "Cliente Exemplo", "pasta": "CLIENTE EXEMPLO" }
+  ],
+  "python": ""
+}

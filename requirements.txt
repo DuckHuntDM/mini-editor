@@ -1,0 +1,4 @@
+numpy
+opencv-python
+# opcional: só para recuperar a legenda de vídeos antigos
+faster-whisper

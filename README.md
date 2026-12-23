@@ -1,0 +1,125 @@
+# Mini Editor
+
+**Um mini editor para você não gastar tokens à toa quando o Claude edita vídeos para você.**
+
+O Claude monta a primeira versão do vídeo. Aí falta trocar uma imagem, acertar uma legenda ou mudar uma transição, e cada pedido desses gasta tokens e tempo. Aqui você faz esses ajustes na mão, em uma timeline, e exporta o MP4.
+
+É um editor local para vídeos curtos: legendas, inserts, câmera com keyframes, transições com som, tratamento de áudio e exportação em MP4. Roda no seu PC, no navegador, sem enviar os vídeos para lugar nenhum. A interface é toda em português.
+
+## Faça o seu fork
+Este projeto nasceu do fluxo de trabalho de um editor. A ideia é cada pessoa criar o próprio fork e adaptar ao seu jeito de editar:
+
+1. Clique em **Fork**, no alto desta página, e clone a sua cópia.
+2. Instale e abra o editor (abaixo).
+3. Abra a pasta no Claude Code e peça as mudanças: formatos, cores, fontes, gráficos, atalhos, organização das pastas.
+
+Lugares bons para começar: `config.json` (pastas e clientes), `web/graficos.js` (gráficos e textos), `web/fx.js` (transições), `web/estilo.css` (aparência) e `AUTO`/`LEG` em `tools/criar_projeto.py` (câmera e legenda de cada formato).
+
+## Usar com o Claude
+Peça ao Claude para, no fim de cada edição, gerar também o projeto editável. Um pedido que funciona como ponto de partida:
+
+> Leia `tools/criar_projeto.py`. Depois de editar o vídeo, escreva um `mapa.json` com os cortes, as legendas, os zooms e as imagens que você usou e gere a pasta `EDITOR` dentro da pasta do vídeo.
+
+Exemplo de `mapa.json`, com tempos em segundos do vídeo final:
+
+```json
+{
+  "segs": [[0.5, 60, "bruto.mp4"], [4.0, 60, "bruto.mp4"]],
+  "legendas": [[0, 2, "Primeira frase"], [2, 4, "Segunda frase"]],
+  "zooms": [[2, 4, 1.12]]
+}
+```
+
+Cada item de `segs` é `[início no bruto em segundos, duração em quadros (30 por segundo), arquivo]`. Com o `mapa.json` e o bruto na pasta do vídeo:
+
+```powershell
+python tools/criar_projeto.py "C:/caminho/do/VIDEO 01" --modelo livre --fonte "bruto.mp4" --nome "VIDEO 01"
+```
+
+O vídeo passa a aparecer em "Projetos editáveis" na tela inicial. Os outros campos do `mapa.json` estão descritos na função `mapa` do próprio script.
+
+## Instalar (Windows)
+Precisa de [Node.js](https://nodejs.org) 22 ou mais novo, [FFmpeg](https://ffmpeg.org) no PATH, Python 3 e um navegador Chromium (Chrome ou Edge).
+
+```powershell
+npm install
+pip install -r requirements.txt
+npm start
+```
+
+Na primeira vez o editor cria `config.json` a partir de `config.exemplo.json`. Em `raizes`, coloque a pasta onde ficam os seus clientes. A organização esperada é `raiz/CLIENTE/MÊS/VÍDEO`, e um vídeo aparece na tela inicial quando o arquivo tem "EDITADO" ou "EDIT" no nome.
+
+O Python serve para recuperar vídeos prontos, seguir o rosto e tratar o áudio. O painel da Epidemic Sound é opcional e usa a sua própria chave.
+
+## Abrir
+Dois cliques em `Abrir Mini Editor.bat`. Ele liga o servidor e abre o editor no navegador (http://localhost:4680). Deixe a janela preta aberta enquanto edita.
+
+O painel do app do Claude não toca som. Para ouvir, use o navegador.
+
+## Tela
+Mesma organização do Premiere: Controles de efeito e Projeto em cima, à esquerda; ferramentas, timeline com trilhas e medidor de áudio embaixo; Programa alto, à direita. Nas abas ao lado de Projeto ficam Efeitos e Epidemic Sound. Não usa o Premiere nem plugins dele. As divisórias entre os painéis podem ser arrastadas e a posição fica guardada. O botão Atalhos mostra todas as teclas.
+
+A velocidade vale só para a prévia. O vídeo exportado sai em 1x.
+
+## Zoom da timeline
+Ctrl + roda do mouse, teclas + e −, ou a barra acima da timeline. No máximo cada quadro fica separado, com a onda da voz em detalhe. "Ver tudo" (tecla \) mostra o vídeo inteiro.
+
+## Mover blocos
+Todo bloco pode ser arrastado: legendas, transições, sons de transição, câmera, gráficos, inserts, vídeo e áudios. Inserts, gráficos e áudios também mudam de trilha, para cima e para baixo. Um pedaço do vídeo (corte antes com a Lâmina):
+- solto em cima de outro pedaço: troca a ordem;
+- arrastado um pouco para a direita: abre um vazio (tela preta, sem voz) que pode ser apagado com Delete;
+- puxado pela borda: encurta ou recupera quadros cortados.
+Vídeo e voz andam sempre juntos. O botão de corrente (Mover junto) faz legendas, inserts e efeitos acompanharem o pedaço; a trilha de fundo fica no lugar.
+
+## Original
+A aba Original toca os arquivos brutos da pasta do vídeo. "Achar a fala do cursor" compara o som e abre o bruto no mesmo ponto. Marque Entrada (I) e Saída (O), escolha o trecho da montagem e use "Substituir trecho" ou "Inserir no cursor". O trecho entra em qualidade total, com a cor do projeto e o volume da voz. As legendas não são refeitas: confira as do trecho.
+
+## Seguir o rosto
+Em Efeitos, Câmera. Vale na frase do cursor ou no vídeo inteiro, com zoom, suavidade, força e altura do rosto. Na primeira vez o editor procura o rosto (cerca de 5 s por minuto de vídeo) e guarda o resultado. Funciona junto com os outros movimentos.
+
+## Área segura
+Ao lado dos botões de tocar: YouTube Shorts, Instagram Reels, TikTok ou todas juntas, com os botões e textos de cada app por cima. Só aparece na prévia. As margens são aproximadas, porque os apps mudam; os números estão em `web/areas.js`.
+
+## Transições
+O "Volume geral das transições" fica no painel do vídeo, no de cada transição e no começo da trilha A2. Ele multiplica o volume de todas.
+
+No painel Efeitos, passe o mouse para ver e ouvir antes de aplicar. Cada transição já vem com som próprio (`web/sons`, gerados por `tools/sons.mjs`), na trilha "Som transições". Dá para mudar o volume e o tom (em semitons, sem mudar a duração), desligar ou trocar por outro efeito nos Controles de efeito. Ao trocar o efeito, o som novo toca na hora e é nivelado para não sair baixo; mudar o tipo da transição volta para o som padrão dela. Todo áudio da timeline tem "Fade no início" e "Fade no fim" separados.
+
+## Cortar
+Lâmina (C) divide qualquer item, inclusive o vídeo e a voz, que são cortados juntos. Para tirar um pedaço do vídeo: Seleção (V), clique nele e Delete. O espaço fecha e legendas, inserts, câmera e trilha acompanham. Ctrl+K divide no cursor; Shift+Ctrl+K (ou Shift + lâmina) divide todas as trilhas. Os cortes ficam em `base.partes`, em quadros; o arquivo não é alterado.
+
+## Várias legendas
+Ctrl + clique soma, Shift + clique pega um intervalo, Ctrl+A pega todas, e arrastar a partir de um ponto vazio da timeline laça. Mover, apagar e mudar o estilo valem para o grupo.
+
+## Tratamento de áudio
+Tirar ruído e Tirar reverberação ficam na voz (clique num ponto vazio da timeline) e em cada áudio. Rodam neste PC, sem internet (`tools/tratar_audio.py`). A masterização vale para o som final (voz, trilha e efeitos), entra só na exportação e pode ser ouvida antes no mesmo painel.
+
+## Gráficos de aula
+Em Efeitos há Selo de capítulo, Etiqueta de imagem e Cartão de lista, todos com texto editável. Um item no espaço de insert pode usar o fundo Céu de estrelas ou Galáxia (`web/galaxia-padrao.jpg`; um `web/galaxia.jpg` seu tem preferência) e o movimento "Cresce com a moldura".
+
+## Epidemic Sound
+"Minha biblioteca" lê `Documentos\Epidemic Sound`. "Buscar online" usa a conexão oficial (MCP): crie a chave em epidemicsound.com, Conta → API keys, e cole no painel. Ela fica criptografada pelo Windows em `epidemic.chave` e só abre neste usuário. O que você usa é copiado para `EDITOR\midia`.
+
+## Projeto
+Fica em `<pasta do vídeo>\EDITOR\projeto.json`. `projeto.original.json` guarda a versão de antes do primeiro ajuste. O vídeo exportado sai na pasta do vídeo como `<nome> - EDITOR.mp4` e nunca sobrescreve outro.
+
+- `tools/criar_projeto.py` gera a pasta `EDITOR` a partir da pasta de trabalho de uma automação. Formato fora dos modelos usa `mapa.json` com `--modelo livre`; os campos estão no próprio script.
+- `base.segs` aceita vários brutos: `[início_s, quadros, "../bruto.MOV"]`. A base é remontada no cache na primeira abertura; os brutos precisam continuar na pasta do vídeo.
+- `base.partes` são `[quadro_inicial, quadro_final]` na ordem da montagem; `[0, n, "v"]` é um vazio. `base.extras` são trechos trazidos dos brutos (`src`, `a` em segundos, `n` quadros, `q` quadro onde entram no fim da base): só acrescente, nunca apague nem reordene.
+- Vídeos antigos: botão na tela inicial (`tools/recuperar.py`).
+- Exportar sem abrir a tela: `node render.mjs "<pasta EDITOR>" [inicio_s fim_s]`
+
+Pastas de clientes: `raizes` em `config.json`. A tela inicial separa os projetos por cliente, pela primeira pasta dentro de `CLIENTES`; o nome mostrado e a ordem ficam em `clientes`. Pasta nova fora da lista aparece com o próprio nome. A pasta `cache` pode ser apagada com o editor fechado; ela é refeita quando precisar.
+
+Em cada cliente, `modelo` (`rls`, `ads` ou `organico`) é opcional e diz ao recuperador qual formato de vídeo procurar. A cor (`tools/assets/grade.cube`) e a assinatura (`tools/assets/nome.png`) da sua marca também são opcionais e não vêm no repositório; sem `grade.cube`, o vídeo pronto abre como base única.
+
+## Segurança
+O servidor só atende neste computador (127.0.0.1). `config.json`, a chave da Epidemic Sound, os projetos e os vídeos estão no `.gitignore`.
+
+## Licença
+Código sob licença MIT (`LICENSE`). Itens de terceiros:
+- `web/fontes/Poppins-SemiBold.ttf`: fonte Poppins, SIL Open Font License 1.1 (`web/fontes/OFL.txt`).
+- `tools/assets/haar.xml`: detector de rosto do OpenCV, Intel License (texto no próprio arquivo).
+- `mediabunny`: instalado pelo npm, com licença própria.
+
+As transições e os sons foram recriados do zero (`web/fx.js`, `tools/sons.mjs`). Projeto independente, sem vínculo com Adobe, Mister Horse ou Epidemic Sound.
