@@ -90,11 +90,11 @@ async function prepararBase(dir) {
   const P = await lerProj(dir), b = P.base, src = await resolver(dir, b.src), lut = await lutNoCache(dir, b.lut);
   const aud = b.audio ? await resolver(dir, b.audio) : null;
   const outros = {}; for (const s of b.segs || []) if (s[2] && !outros[s[2]]) outros[s[2]] = await resolver(dir, s[2]);       // vários brutos: segs = [início, quadros, arquivo]
-  const k = 'base_' + await chave(src, [b.segs, b.tirar, lut, P.w, P.h, aud && await chave(aud, 1), 2, ...await Promise.all(Object.values(outros).map(f => chave(f, 1)))]), saida = path.join(CACHE, k + '.mp4');
+  const k = 'base_' + await chave(src, [b.segs, b.tirar, lut, P.w, P.h, aud && await chave(aud, 1), 2, ...(!aud && (b.segs?.length || b.tirar?.length) ? ['som'] : []), ...await Promise.all(Object.values(outros).map(f => chave(f, 1)))]), saida = path.join(CACHE, k + '.mp4');
   await unico(k, async () => {
     if (await existe(saida)) return;
     const enq = `scale=${P.w}:${P.h}:force_original_aspect_ratio=increase,crop=${P.w}:${P.h},setsar=1`;
-    const info = await sonda(src); const fonteAud = aud || (info.audio ? src : null); let mudo = path.join(CACHE, k + '.v.mp4');
+    const info = await sonda(src); let fonteAud = aud || (info.audio ? src : null), som = null; let mudo = path.join(CACHE, k + '.v.mp4');
     if (b.segs) {
       const tmp = await fsp.mkdtemp(path.join(CACHE, 'segs-'));
       try {
@@ -106,9 +106,10 @@ async function prepararBase(dir) {
       const tira = b.tirar?.length ? `,select='not(${b.tirar.map(([x, y]) => `between(n,${x},${y - 1})`).join('+')})',setpts=N/30/TB` : '';
       await naFila(() => codifica(['-i', src, '-an', '-vf', `${enq},fps=30${lut ? ',lut3d=' + lut : ''}${tira},${COR}`], mudo, [], { cwd: CACHE }));
     }
+    if (!aud && (b.segs?.length || b.tirar?.length)) fonteAud = som = await somCortado(b, src, outros, k, (await sonda(mudo)).quadros);
     const t = saida + '.tmp.mp4';
     await ff(['-i', mudo, ...(fonteAud ? ['-i', fonteAud, '-map', '0:v', '-map', '1:a:0', '-c:a', 'aac', '-b:a', '256k'] : ['-map', '0:v']), '-c:v', 'copy', '-movflags', '+faststart', t]);
-    await fsp.rename(t, saida); await fsp.rm(mudo, { force: true });
+    await fsp.rename(t, saida); await fsp.rm(mudo, { force: true }); if (som) await fsp.rm(som, { force: true });
   });
   const so = await sonda(saida); let cru = saida; if (b.extras?.length) cru = await comExtras(dir, P, saida, so, lut);
   const r = { ...await sonda(cru), dur: so.dur, quadros: so.quadros }, tr = trat(b.trat); if (!tr || !r.audio) return { url: '/cache/' + path.basename(cru), arquivo: cru, bruto: cru, ...r };
@@ -124,6 +125,16 @@ async function prepararBase(dir) {
 // trechos trazidos do arquivo original (P.base.extras = [{ src, a: segundo, n: quadros, q: quadro onde fica }]): emenda no fim do vídeo-base, sem recodificar o que já existe
 const infoV = async p => { const v = JSON.parse(await roda('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_data_hash', 'md5', '-show_streams', '-of', 'json', p])).streams[0]; return { tb: v.time_base.split('/')[1], cab: v.extradata_hash }; };
 async function lufs(p) { const f = path.join(CACHE, 'lufs_' + await chave(p, 1) + '.json'); if (!await existe(f)) await fsp.writeFile(f, JSON.stringify(await mede(p))); return JSON.parse(await fsp.readFile(f, 'utf8')).lufs; }
+// sem áudio já montado, o som do bruto recebe os mesmos cortes da imagem, na amostra exata (1600 por quadro)
+async function somCortado(b, src, outros, k, total) {
+  let L = b.segs; if (!L) { L = []; let q = 0, n = 0; for (const [x, y] of [...b.tirar].sort((m, o) => m[0] - o[0])) { if (x > q) { L.push([q / 30, x - q]); n += x - q; } q = Math.max(q, y); } if (total > n) L.push([q / 30, total - n]); }
+  const tem = new Map(); for (const f of new Set(L.map(s => s[2] ? outros[s[2]] : src))) tem.set(f, (await sonda(f)).audio); if (![...tem.values()].some(Boolean)) return null;
+  const tmp = await fsp.mkdtemp(path.join(CACHE, 'som-')), f = path.join(CACHE, k + '.som.wav');
+  try {
+    await Promise.all(L.map(([a, nf, de], i) => naFila(async () => { const p = de ? outros[de] : src, s = nf / 30; await ff([...(tem.get(p) ? ['-ss', String(a), '-t', String(s + .1), '-i', p, '-map', '0:a:0'] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-vn', '-af', `aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample=${nf * 1600},afade=t=in:d=0.004,afade=t=out:st=${Math.max(0, s - .004)}:d=0.004`, '-c:a', 'pcm_s16le', path.join(tmp, `a${i}.wav`)]); })));
+    await fsp.writeFile(path.join(tmp, 'l.txt'), L.map((_, i) => `file 'a${i}.wav'`).join('\n')); await ff(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'l.txt'), '-c', 'copy', '-rf64', 'auto', f]); return f;
+  } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
+}
 async function comExtras(dir, P, saida, so, lut) {
   const X = []; for (const e of P.base.extras) { const p = await resolver(dir, e.src), n = Math.round(+e.n), a = Math.max(0, +e.a || 0); if (!(n > 0)) throw new Erro('Trecho inválido'); X.push({ p, a, n, k: await chave(p, [a, n, lut, P.w, P.h, 2]) }); }
   const pre = 'ext_' + path.basename(saida, '.mp4').slice(5) + '_', k = pre + crypto.createHash('sha1').update(JSON.stringify(X.map(x => x.k))).digest('hex').slice(0, 12), st = path.join(CACHE, k + '.mp4');
