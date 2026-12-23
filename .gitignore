@@ -6,6 +6,7 @@ cache/
 node_modules/
 # material de clientes e presets particulares
 plugins/
+skills/
 tools/assets/grade.cube
 tools/assets/nome.png
 web/galaxia.jpg

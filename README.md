@@ -13,7 +13,16 @@ Este projeto nasceu do fluxo de trabalho de um editor. A ideia é cada pessoa cr
 2. Instale e abra o editor (abaixo).
 3. Abra a pasta no Claude Code e peça as mudanças: formatos, cores, fontes, gráficos, atalhos, organização das pastas.
 
-Lugares bons para começar: `config.json` (pastas e clientes), `web/graficos.js` (gráficos e textos), `web/fx.js` (transições), `web/estilo.css` (aparência) e `AUTO`/`LEG` em `tools/criar_projeto.py` (câmera e legenda de cada formato).
+Lugares bons para começar: `skills/<id>/perfil.json` (estilo da sua skill), `config.json` (pastas e clientes), `web/graficos.js` (gráficos e textos), `web/fx.js` (transições), `web/estilo.css` (aparência) e `AUTO`/`LEG` em `tools/criar_projeto.py` (câmera e legenda de cada formato).
+
+## Importar a sua skill de edição
+Se você já edita com uma skill do Claude, o editor se adapta a ela:
+
+1. Na tela inicial, em **Skills de edição**, importe o arquivo (`.skill`, `.zip`, `.plugin`) ou a pasta da skill.
+2. Clique em **Adaptar com o Claude**, copie o pedido e cole no Claude Code. Ele lê a skill uma vez e escreve o perfil.
+3. Abra um vídeo. A aba **Skill** traz a conferência na ordem da skill, os gráficos prontos e os botões para aplicar a legenda e a câmera dela. As abas, as cores, o espaço do insert e as transições também seguem a skill.
+
+O perfil é só um arquivo de dados (`skills/<id>/perfil.json`), explicado em `docs/perfil.md`. O editor não executa nenhum script da skill, e a pasta `skills` não vai para o GitHub. Importe só skills de quem você confia, porque o Claude vai ler o texto delas.
 
 ## Usar com o Claude
 Peça ao Claude para, no fim de cada edição, gerar também o projeto editável. Um pedido que funciona como ponto de partida:
@@ -114,7 +123,7 @@ Pastas de clientes: `raizes` em `config.json`. A tela inicial separa os projetos
 Em cada cliente, `modelo` (`rls`, `ads` ou `organico`) é opcional e diz ao recuperador qual formato de vídeo procurar. A cor (`tools/assets/grade.cube`) e a assinatura (`tools/assets/nome.png`) da sua marca também são opcionais e não vêm no repositório; sem `grade.cube`, o vídeo pronto abre como base única.
 
 ## Segurança
-O servidor só atende neste computador (127.0.0.1). `config.json`, a chave da Epidemic Sound, os projetos e os vídeos estão no `.gitignore`.
+O servidor só atende neste computador (127.0.0.1). `config.json`, a chave da Epidemic Sound, as skills importadas, os projetos e os vídeos estão no `.gitignore`.
 
 ## Licença
 Código sob licença MIT (`LICENSE`). Itens de terceiros:

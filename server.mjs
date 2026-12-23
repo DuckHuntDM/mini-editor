@@ -1,5 +1,5 @@
 // Mini Editor — servidor local (só 127.0.0.1). Node puro + ffmpeg.
-import * as epid from './epidemic.mjs'; import { sonsDasTransicoes } from './web/sons.js'; import { pedacos, duracao } from './web/partes.js';
+import * as epid from './epidemic.mjs'; import * as skills from './skills.mjs'; import { sonsDasTransicoes } from './web/sons.js'; import { pedacos, duracao } from './web/partes.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -351,6 +351,10 @@ const rotas = {
     return { src: 'midia/' + path.basename(f), nome: path.basename(f), tipo: 'audio', abs: f, dur: (await sonda(f)).dur };
   },
   'POST /api/recuperar': async (q, req) => { const b = JSON.parse(await corpo(req)); return recuperar(b.pasta, b.video, b.modelo || 'auto'); },
+  'GET /api/skills': async () => skills.lista(),
+  'POST /api/skills/importar': async (q, req) => ({ ids: await skills.importa(q.get('nome') || '', await corpo(req, 125e6)) }),
+  'POST /api/skills/pasta': async (q, req) => ({ ids: await skills.importaPasta(JSON.parse(await corpo(req, 125e6))) }),
+  'POST /api/skills/remover': async (q, req) => skills.remove(JSON.parse(await corpo(req, 1e4)).id),
   'GET /api/job': async q => jobs.get(q.get('id')) || (() => { throw new Erro('Tarefa não encontrada', 404); })(),
   'POST /api/exp/inicio': async (q, req) => { const b = JSON.parse(await corpo(req)); arqProj(b.dir); const id = crypto.randomUUID(), tmp = path.join(CACHE, id + '.exp.mp4'); exps.set(id, { dir: b.dir, dur: b.dur, de: b.de || 0, parcial: !!b.parcial, tmp, fh: await fsp.open(tmp, 'w'), estado: 'rodando' }); return { id }; },
   'POST /api/exp/parte': async (q, req) => { const x = exps.get(q.get('id')); if (!x) throw new Erro('Exportação desconhecida', 404); const b = await corpo(req, 200e6); await x.fh.write(b, 0, b.length, +q.get('pos')); return { ok: true }; },

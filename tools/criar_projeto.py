@@ -189,10 +189,22 @@ def confere(D, P):
     return er
 
 
+def usa_skill(P, i):
+    """aplica o perfil da skill (skills/<id>/perfil.json do Mini Editor) antes de montar o projeto"""
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', i): sys.exit('Skill inválida: ' + i)
+    f = os.path.join(os.environ.get('SKILLS_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'skills'), i, 'perfil.json')
+    if not os.path.exists(f): sys.exit('Esta skill ainda não tem perfil: ' + f)
+    p = json.load(open(f, encoding='utf-8-sig')); P['skill'] = i
+    if p.get('formato'): P['w'], P['h'] = p['formato']
+    P['legenda'].update(p.get('legenda', {}))
+    for k, v in p.get('camera', {}).items(): P['auto'][k] = dict(P['auto'].get(k) or {}, **v)
+
+
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('wd'); a.add_argument('--modelo', required=True, choices=list(AUTO)); a.add_argument('--fonte', required=True); a.add_argument('--nome', required=True); a.add_argument('--saida'); a.add_argument('--video', help='nome da pasta do vídeo no PC (padrão: tirado do --nome)'); A = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('wd'); a.add_argument('--modelo', required=True, choices=list(AUTO)); a.add_argument('--fonte', required=True); a.add_argument('--nome', required=True); a.add_argument('--saida'); a.add_argument('--skill', help='id de uma skill importada no Mini Editor: usa o formato, a legenda e a câmera do perfil dela'); a.add_argument('--video', help='nome da pasta do vídeo no PC (padrão: tirado do --nome)'); A = a.parse_args()
     wd = os.path.abspath(A.wd); out = os.path.abspath(A.saida or wd + '/EDITOR'); D = Pasta(wd, out); yt = A.modelo == 'youtube'
     P = novo(A.modelo, A.nome, *((1920, 1080) if yt else (1080, 1920))); P['base']['src'] = '../' + os.path.basename(A.fonte)
+    if A.skill: usa_skill(P, A.skill)
     if os.path.exists(wd + '/keep.json') and os.path.exists(wd + '/segmap.json') and A.modelo in ('organico', 'youtube'):
         P['base']['segs'] = [[round(s, 3), round((e - s) * FPS)] for s, e, _ in D.json('segmap.json')]
     elif D.json('cortes.json'): P['base']['tirar'] = tira_acumulado(D.json('cortes.json'), len(D.json('track.json')))

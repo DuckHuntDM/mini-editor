@@ -9,9 +9,10 @@
 </head>
 <body>
 <main id="inicio" hidden>
-  <header><h1>Mini Editor</h1><p>Abra um projeto ou recupere um vídeo que já foi entregue.</p><input id="busca" type="search" placeholder="Buscar por cliente ou vídeo" aria-label="Buscar"></header>
+  <header><button id="irSkills" onclick="document.getElementById('skills').scrollIntoView({behavior:'smooth'})">Skills de edição</button><h1>Mini Editor</h1><p>Abra um projeto ou recupere um vídeo que já foi entregue.</p><input id="busca" type="search" placeholder="Buscar por cliente ou vídeo" aria-label="Buscar"></header>
   <nav id="clientes" aria-label="Clientes"></nav>
   <div id="lc"></div>
+  <section id="skills"></section>
 </main>
 <div id="app" hidden>
   <header id="topo">
@@ -50,6 +51,7 @@
   </div>
 </div>
 <dialog id="dlg"><h2 id="dt"></h2><div id="dm"></div><progress id="dp" max="1"></progress><div id="db"></div></dialog>
+<datalist id="cores"></datalist>
 <div id="aviso" role="alert" hidden></div>
 <input id="arq" type="file" multiple accept="image/*,video/*,audio/*" hidden>
 <script type="module" src="/app.js"></script>

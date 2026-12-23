@@ -1,5 +1,5 @@
 // Gráficos editáveis, no mesmo desenho dos gfx.py das skills. Cada um vira um canvas em tamanho natural (com cache).
-const med = new OffscreenCanvas(4, 4).getContext('2d');
+const med = globalThis.OffscreenCanvas ? new OffscreenCanvas(4, 4).getContext('2d') : null;   // no Node (perfil.js) só a lista de campos é usada
 export const fonte = (tam, peso = 700, fam = 'Montserrat') => `${peso} ${tam}px "${fam}", Roboto, sans-serif`;
 const larg = (t, f) => { med.font = f; return med.measureText(t).width; };
 export function meio(c, t, x, y) { const m = c.measureText(t); c.fillText(t, x, y + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2); }
@@ -22,11 +22,11 @@ const D = {
     tam = +tam; const W = 1022, f = fonte(tam), L = quebra(texto, f, W - 70), lh = Math.floor(tam * 1.3), [c, x] = tela(W, lh * L.length + 52);
     x.fillStyle = cor; x.beginPath(); x.roundRect(0, 0, W, c.height, 14); x.fill(); x.fillStyle = '#fff'; x.font = f; x.textAlign = 'center'; L.forEach((l, i) => meio(x, l, W / 2, 26 + lh * i + lh / 2)); return c;
   },
-  cta({ palavra = '', chamada = 'COMENTA AQUI EMBAIXO' }) {
+  cta({ palavra = '', chamada = 'COMENTA AQUI EMBAIXO', cor = '' }) {
     const [c, x] = tela(1080, 230); x.textAlign = 'center'; let f = fonte(48, 700, 'Roboto'), w = larg(chamada, f); x.fillStyle = '#fff'; x.fillRect(540 - w / 2 - 30, 0, w + 60, 85); x.fillStyle = '#0a0a0a'; x.font = f; meio(x, chamada, 540, 42);
-    f = fonte(64, 900, 'Roboto'); w = larg(palavra, f); x.fillStyle = grad(x, 540 - w / 2 - 40, w + 80, ...LAR); x.fillRect(540 - w / 2 - 40, 96, w + 80, 104); x.fillStyle = '#fff'; x.font = f; meio(x, palavra, 540, 148); return c;
+    f = fonte(64, 900, 'Roboto'); w = larg(palavra, f); x.fillStyle = cor || grad(x, 540 - w / 2 - 40, w + 80, ...LAR); x.fillRect(540 - w / 2 - 40, 96, w + 80, 104); x.fillStyle = '#fff'; x.font = f; meio(x, palavra, 540, 148); return c;
   },
-  label({ texto = '' }) { const f = fonte(46, 700, 'Roboto'), w = larg(texto, f) + 60, [c, x] = tela(w, 76); x.fillStyle = grad(x, 0, w, ...LAR); x.fillRect(0, 0, w, 76); x.fillStyle = '#fff'; x.font = f; x.textAlign = 'center'; meio(x, texto, w / 2, 39); return c; },
+  label({ texto = '', cor = '' }) { const f = fonte(46, 700, 'Roboto'), w = larg(texto, f) + 60, [c, x] = tela(w, 76); x.fillStyle = cor || grad(x, 0, w, ...LAR); x.fillRect(0, 0, w, 76); x.fillStyle = '#fff'; x.font = f; x.textAlign = 'center'; meio(x, texto, w / 2, 39); return c; },
   card({ periodico = '', cor = '#1f4e79', tipo = '', titulo = '', autores = '', ref = '' }) {
     const W = 1000, f = fonte(46, 700, 'Lora'), L = quebra(titulo, f, W - 100), [c, x] = tela(W, 331 + 58 * L.length);
     x.beginPath(); x.roundRect(0, 0, W, c.height, 28); x.clip(); x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height); x.fillStyle = cor; x.fillRect(0, 0, W, 111); x.fillStyle = '#fff'; x.font = f; meio(x, periodico, 50, 55);
@@ -55,9 +55,9 @@ export const CAMPOS = {
   texto: { nome: 'Texto livre', c: [['texto', 'Texto', 'area'], ['fam', 'Fonte', ['Montserrat', 'Poppins', 'Roboto', 'Lora']], ['tam', 'Tamanho', 'num'], ['peso', 'Peso', ['400', '600', '700', '800', '900']], ['cor', 'Cor', 'cor'], ['fundo', 'Fundo', 'cor?'], ['contorno', 'Contorno', 'num'], ['corContorno', 'Cor do contorno', 'cor'], ['max', 'Largura máxima', 'num']] },
   headline: { nome: 'Headline em duas linhas', c: [['l1', 'Linha 1', 'txt'], ['l2', 'Linha 2', 'txt'], ['cor', 'Cor', ['verde', 'laranja', 'lilas']]] },
   headline_ads: { nome: 'Headline vermelha', c: [['texto', 'Texto', 'area'], ['tam', 'Tamanho', 'num'], ['cor', 'Cor', 'cor']] },
-  label: { nome: 'Rótulo laranja', c: [['texto', 'Texto', 'txt']] },
+  label: { nome: 'Rótulo', c: [['texto', 'Texto', 'txt'], ['cor', 'Cor', 'cor?']] },
   card: { nome: 'Card de estudo', c: [['periodico', 'Periódico', 'txt'], ['cor', 'Cor', 'cor'], ['tipo', 'Tipo · instituição', 'txt'], ['titulo', 'Título', 'area'], ['autores', 'Autores', 'txt'], ['ref', 'Referência', 'txt']] },
-  cta: { nome: 'CTA comentário', c: [['chamada', 'Chamada', 'txt'], ['palavra', 'Palavra', 'txt']] },
+  cta: { nome: 'CTA comentário', c: [['chamada', 'Chamada', 'txt'], ['palavra', 'Palavra', 'txt'], ['cor', 'Cor', 'cor?']] },
   destaque: { nome: 'Destaque YouTube', c: [['texto', 'Texto', 'txt']] },
   capitulo: { nome: 'Selo de capítulo', c: [['topo', 'Linha de cima', 'txt'], ['titulo', 'Título', 'area'], ['cor', 'Cor', 'cor']] },
   etiqueta: { nome: 'Etiqueta de imagem', c: [['texto', 'Texto', 'txt'], ['cor', 'Cor', 'cor']] },
