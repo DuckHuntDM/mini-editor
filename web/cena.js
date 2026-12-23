@@ -1,6 +1,6 @@
 // Desenha UM quadro do projeto. Usado igual pela prévia e pela exportação.
-import { Fx } from './fx.js';
-import { grafico, fonte, meio } from './graficos.js'; import { naFonte, vazioEm } from './partes.js';
+import { Fx } from './fx.js'; import { Cor, neutra } from './cor.js'; import { matriz, ponto } from './estab.js';
+import { grafico, graficoEm, fonte, meio } from './graficos.js'; import { naFonte, vazioEm } from './partes.js';
 
 export const lim = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -9,7 +9,7 @@ const noAr = (o, t) => t >= o.s - 1e-4 && t < o.e - 1e-4;
 export const dims = f => [f.displayWidth || f.videoWidth || f.naturalWidth || f.width, f.displayHeight || f.videoHeight || f.naturalHeight || f.height];
 
 export const gancho = (P, t) => P.itens.find(i => i.gancho && !i.oculto && noAr(i, t));
-const natural = (i, src) => i.tipo === 'grafico' ? grafico(i.g, i.dados) : src?.(i);
+const natural = (i, src, t) => i.tipo === 'grafico' ? graficoEm(i, t) : src?.(i);
 // caixa do item; inserts "colados" acompanham a headline do gancho, como nas skills
 export function caixa(P, i, src) {
   let { x = 0, y = 0, w = P.w, h } = i;
@@ -19,8 +19,13 @@ export function caixa(P, i, src) {
 }
 export const layoutAtivo = (P, t) => P.itens.find(i => i.lay && !i.oculto && noAr(i, t));
 
-// trk = { base: caminho do rosto feito pela skill (um ponto por quadro) ou null, ros: caminho achado pelo editor, usado só pelo "Seguir o rosto" }
-function rosto(P, trk, t) { const b = trk?.base, p = b && b[lim(Math.round(naFonte(P, t) * P.fps), 0, b.length - 1)]; return p || [P.w / 2, P.auto.livre.ty ?? P.h * .32]; }
+// estabilização do vídeo no instante t: matriz que leva o quadro original ao quadro firme (ou null)
+const pesoE = (b, t) => { const e = b.suaviza ?? 0; return e > 0 ? CURVAS.suave(lim(Math.min(b.s < .02 ? 1 : (t - b.s) / e, b.inteiro ? 1 : (b.e - t) / e), 0, 1)) : 1; };
+export function firme(P, trk, t) { if (!trk?.est) return null; const b = P.camera.find(b => b.estab && !b.oculto && noAr(b, t)); return b ? matriz(P, trk.est, b, naFonte(P, t) * P.fps, pesoE(b, t)) : null; }
+// caminho do rosto já na imagem firme, para a câmera não seguir o tremor que foi tirado
+const firmes = new WeakMap(); function naFirme(P, trk, t, S) { const b = trk.est && S.p && P.camera.find(b => b.estab && !b.oculto && noAr(b, t)); if (!b) return S; const w = pesoE(b, t); if (w < 1) return { ...S, p: S.p, m: null, est: b, w }; const k = [b.suav, b.corte, b.modo, b.giro].join(), v = firmes.get(S); if (v?.k === k && v.e === trk.est) return v.r; const e = P.w / (P.w < P.h ? 1080 : 1920), r = { ...S, p: S.p.map((p, i) => { const q = ponto(matriz(P, trk.est, b, S.q + Math.min(S.n - 1, i * S.passo)), [p[0] * e, p[1] * e]); return [q[0] / e, q[1] / e]; }) }; firmes.set(S, { k, e: trk.est, r }); return r; }
+// trk = { est: movimento da câmera medido pelo editor, usado só pelo "Estabilizar"; base: caminho do rosto feito pela skill (um ponto por quadro) ou null, ros: caminho achado pelo editor, usado só pelo "Seguir o rosto" }
+function rosto(P, trk, t) { const b = trk?.base, p = b && b[lim(Math.round(naFonte(P, t) * P.fps), 0, b.length - 1)]; return p && ponto(firme(P, trk, t), p) || [P.w / 2, P.auto.livre.ty ?? P.h * .32]; }
 // posição suave do rosto: média em volta do instante (suav = segundos), sem misturar com o que está do outro lado de um corte
 export function alisa(S, f, suav, lo, hi) {
   if (!S.p) return null; let a = S.q, b = S.q + S.n; for (const c of S.c) { const q = S.q + c; if (q <= f + .5) a = q; else { b = q; break; } } a = Math.max(a, lo); b = Math.min(b, hi);
@@ -30,7 +35,7 @@ export function alisa(S, f, suav, lo, hi) {
 function segueEm(P, trk, t, suav) {
   if (!trk?.ros) return null; const f = naFonte(P, t) * P.fps, S = trk.ros.find(s => f >= s.q - .5 && f < s.q + s.n - .5); if (!S) return null; let lo = 0, hi = 1e9, s = 0; const L = P.base.partes || [];
   for (let i = 0; i < L.length; i++) { s += (L[i][1] - L[i][0]) / P.fps; if (t < s - 1e-4 || i === L.length - 1) { let a = i, b = i; while (a > 0 && !L[a - 1][2] && L[a - 1][1] === L[a][0]) a--; while (b < L.length - 1 && !L[b + 1][2] && L[b + 1][0] === L[b][1]) b++; lo = L[a][0]; hi = L[b][1]; break; } }
-  const r = alisa(S, f, suav, lo, hi), k = P.w / (P.w < P.h ? 1080 : 1920); return r && [r[0] * k, r[1] * k];
+  const F = naFirme(P, trk, t, S), r = alisa(F, f, suav, lo, hi), k = P.w / (P.w < P.h ? 1080 : 1920); if (!r) return null; const p = [r[0] * k, r[1] * k]; return F.est ? ponto(matriz(P, trk.est, F.est, f, F.w), p) : p;
 }
 const ruido = (t, s) => Math.sin(t * 13.1 + s) * .5 + Math.sin(t * 23.7 + s * 2.3) * .3 + Math.sin(t * 41.3 + s * 5.1) * .2;
 export function chaves(b, t) {                // valor interpolado dos keyframes no instante t (relativo ao bloco)
@@ -43,7 +48,7 @@ export function camera(P, trk, t) {
   let par = 0; for (const [s, q] of A.trocas || []) { if (s <= t + 1e-4) par = q; else break; }
   let z = m === A.livre ? (par ? A.livre.zb : A.livre.za) : m.z, tx = P.w / 2, ty = m.ty; if (h && m.rel != null) { const b = caixa(P, h); ty = b.y + b.h + m.rel; }
   let [fx, fy] = rosto(P, trk, h && m.trava ? h.s : t); let dx = 0, dy = 0, r = 0;
-  for (const b of P.camera) if (!b.oculto && noAr(b, t)) {
+  for (const b of P.camera) if (!b.oculto && !b.estab && noAr(b, t)) {
     const u = t - b.s, k = chaves(b, u);
     if (b.segue) {                              // segue o rosto: o peso entra e sai suave, para não dar tranco
       const e = b.suaviza ?? .4, w = e > 0 ? CURVAS.suave(lim(Math.min(b.s < .02 ? 1 : u / e, b.solta ? 1 : (b.e - t) / e), 0, 1)) : 1, p = segueEm(P, trk, t, b.suav ?? .2); z *= mix(1, k.z, w);
@@ -68,22 +73,51 @@ let estrelas; function ceu(c, W, H, t) {
   c.drawImage(estrelas, -((t * 18) % 400), 0);
 }
 
-// fundo "galáxia": arte vertical que desliza devagar atrás dos cartões (masterclass do Dr. Tácio)
+// fundo "galáxia": arte vertical que desliza devagar atrás dos cartões 
 // espera só o carregamento: decode() fica parado enquanto a aba está escondida
 export const abreImg = url => new Promise((ok, x) => { const g = new Image(); g.onload = () => ok(g); g.onerror = () => x(new Error('A imagem não abriu')); g.src = url; });
 const gal = await abreImg('/galaxia.jpg').catch(() => abreImg('/galaxia-padrao.jpg')).catch(() => new Image());
 function galaxia(c, W, H, t) { const k = W / 1080; if (gal.naturalWidth) c.drawImage(gal, 0, -Math.round((t * 24) % 500 * k), W, 2420 * k); else ceu(c, W, H, t); }
 
+// ---------- blur editável ----------
+// O insert guarda as máscaras em `blur`: { id, a, b, forca, k: [[t, cx, cy, larg, alt], …] }, em segundos do arquivo e de 0 a 1 do quadro original.
+// Assim o blur acompanha corte, zoom, posição e velocidade, e apagar a máscara devolve a imagem original.
+export const tempoFonte = (i, t, dur) => { const x = (i.in || 0) + (t - i.s) * (i.vel || 1); return dur ? ((x % dur) + dur) % dur : x; };
+export function mascara(m, t) { if (m.oculto || t < m.a - 1e-3 || t >= m.b - 1e-3) return null; const K = m.k, n = K.findIndex(k => k[0] > t), b = K[n < 0 ? K.length - 1 : n], a = n < 0 ? b : K[Math.max(0, n - 1)], q = a === b ? 0 : (t - a[0]) / (b[0] - a[0]); return [1, 2, 3, 4].map(c => mix(a[c], b[c], q)); }
+// parte do arquivo que aparece dentro da caixa q do item
+export function recorte(i, fw, fh, q, zm = 1) {
+  if (i.tipo === 'grafico') return [0, 0, fw, fh]; const c = i.corte || {}, z = (c.z || 1) * zm; let sw = fw / z, sh = sw * q.h / q.w; if (sh > fh / (i.tipo === 'video' ? 1 : z)) { sh = fh / (i.tipo === 'video' ? zm : z); sw = sh * q.w / q.h; }
+  return [lim((c.cx ?? .5) * fw - sw / 2, 0, fw - sw), lim((c.cy ?? .5) * fh - sh / 2, 0, fh - sh), sw, sh];
+}
+
 export class Cena {
-  constructor(P) { this.fx = new Fx(); this.tam(P); }
+  // devolve a imagem com os rostos borrados; f continua intacta
+  borra(f, i, t, fw, fh) {
+    const L = i.blur.map(m => [m, mascara(m, tempoFonte(i, t, this.durDe?.(i)))]).filter(x => x[1]); if (!L.length) return f; const e = Math.min(1, 2560 / Math.max(fw, fh)), W = Math.round(fw * e), H = Math.round(fh * e), novo = () => new OffscreenCanvas(8, 8).getContext('2d');
+    this.bf ??= [novo(), novo(), novo()]; const [o, p, r] = this.bf, tam = (c, w, h) => { if (c.canvas.width !== w || c.canvas.height !== h) { c.canvas.width = w; c.canvas.height = h; } else { c.globalCompositeOperation = 'copy'; } c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; };
+    tam(o, W, H); o.drawImage(f, 0, 0, W, H); o.globalCompositeOperation = 'source-over';
+    for (const [m, [cx, cy, l, a]] of L) {
+      const w = l * W, h = a * H, x = Math.floor(cx * W - w * .56), y = Math.floor(cy * H - h * .56), bw = Math.ceil(w * 1.12), bh = Math.ceil(h * 1.12), c = Math.max(4, Math.min(w, h) / 4.2 * (m.forca ?? 1)); if (bw < 4 || bh < 4) continue;
+      const pw = Math.max(2, Math.round(bw / c)), ph = Math.max(2, Math.round(bh / c)); let sw = bw, sh = bh; tam(r, bw, bh);      // reduz aos poucos até sobrarem poucos pontos e amplia de volta: não dá para reconhecer nem desfazer
+      const X0 = Math.max(0, x), Y0 = Math.max(0, y), X1 = Math.min(W, x + bw), Y1 = Math.min(H, y + bh); if (X1 - X0 < 2 || Y1 - Y0 < 2) continue; r.drawImage(o.canvas, X0, Y0, X1 - X0, Y1 - Y0, 0, 0, bw, bh); let A = r, B = p;
+      while (sw > pw || sh > ph) { const nw = Math.max(pw, Math.ceil(sw / 2)), nh = Math.max(ph, Math.ceil(sh / 2)); tam(B, nw, nh); B.drawImage(A.canvas, 0, 0, sw, sh, 0, 0, nw, nh); sw = nw; sh = nh; [A, B] = [B, A]; }
+      tam(B, bw, bh); B.drawImage(A.canvas, 0, 0, sw, sh, X0 - x, Y0 - y, X1 - X0, Y1 - Y0); B.globalCompositeOperation = 'destination-in'; B.save(); B.translate(bw / 2, bh / 2); B.scale(bw / 2, bh / 2); const g = B.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#000'); g.addColorStop(.893, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); B.fillStyle = g; B.fillRect(-1, -1, 2, 2); B.restore(); B.globalCompositeOperation = 'source-over';
+      o.drawImage(B.canvas, 0, 0, bw, bh, x, y, bw, bh);
+    }
+    return o.canvas;
+  }
+  constructor(P) { this.fx = new Fx(); this.cor = new Cor(); this.tam(P); }
   tam(P) { const n = () => { const c = new OffscreenCanvas(P.w, P.h); return c.getContext('2d'); }; this.a = n(); this.b = n(); this.m = n(); this.r = new OffscreenCanvas(8, 8).getContext('2d'); }
   // src(item|'base') → vídeo, imagem ou VideoFrame já no tempo certo (ou null)
   desenha(ctx, P, trk, t, src) {
     const { w: W, h: H } = P, a = this.a; a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.fillStyle = '#000'; a.fillRect(0, 0, W, H); a.imageSmoothingQuality = 'high';
-    const f = vazioEm(P, t) ? null : src('base'); if (f) {
-      const { z, x0, y0, r } = camera(P, trk, t), [fw, fh] = dims(f); a.save(); if (r) { a.translate(W / 2, H / 2); a.rotate(r); a.translate(-W / 2, -H / 2); }
+    const f0 = vazioEm(P, t) ? null : src('base'); if (f0) {
+      const { z, x0, y0, r } = camera(P, trk, t), [fw, fh] = dims(f0), f = this.semCor || neutra(P.cor) ? f0 : this.cor.aplica(f0, P.cor, fw, fh), M = firme(P, trk, t); a.save(); if (r) { a.translate(W / 2, H / 2); a.rotate(r); a.translate(-W / 2, -H / 2); }
       const X = -x0 * z, Y = -y0 * z, w = W * z, h = H * z;                              // estica a borda quando a pessoa é deslocada
-      if (Y > 0) a.drawImage(f, 0, 0, fw, 2, X, 0, w, Y + 1); if (Y + h < H) a.drawImage(f, 0, fh - 2, fw, 2, X, Y + h - 1, w, H - Y - h + 1); a.drawImage(f, X, Y, w, h); a.restore();
+      if (M) {                                                                           // quadro firme: recorta na moldura e estica só a faixa que faltar
+        const poe = (x, y, l, e, kx, ky, oy) => { a.save(); a.beginPath(); a.rect(x, y, l, e); a.clip(); a.translate(X, oy); a.scale(kx, ky); a.transform(...M); a.drawImage(f, 0, 0, W, H); a.restore(); };
+        if (Y > 0) poe(X, 0, w, Y + 1, z, (Y + 1) / 2, 0); if (Y + h < H) { const q = H - Y - h + 1; poe(X, Y + h - 1, w, q, z, q / 2, Y + h - 1 - (H - 2) * q / 2); } poe(X, Y, w, h, z, z, Y); a.restore();
+      } else { if (Y > 0) a.drawImage(f, 0, 0, fw, 2, X, 0, w, Y + 1); if (Y + h < H) a.drawImage(f, 0, fh - 2, fw, 2, X, Y + h - 1, w, H - Y - h + 1); a.drawImage(f, X, Y, w, h); a.restore(); }
     }
     const tr = P.transicoes.filter(q => !q.oculto && Math.abs(t - q.t) < q.d / 2), its = P.itens.filter(i => !i.oculto && noAr(i, t));
     const ins = its.filter(i => i.lay), sobre = its.filter(i => !i.lay), ti = tr.find(q => q.alvo === 'insert');
@@ -105,10 +139,10 @@ export class Cena {
   }
   esmaece(m, x, y, w, h, b) { m.globalCompositeOperation = 'destination-in'; const g = m.createLinearGradient(0, y + h - b, 0, y + h); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); m.fillStyle = g; m.fillRect(x, y, w, h); m.globalCompositeOperation = 'source-over'; }
   item(a, P, i, t, src, cru) {
-    const f = natural(i, src); if (!f) return; const [fw, fh] = dims(f); if (!fw) return; const q = caixa(P, i), n = anima(i, t), pr = mix(i.mp?.[0] ?? 0, i.mp?.[1] ?? 1, lim((t - i.s) / Math.max(.01, i.e - i.s), 0, 1));
+    let f = natural(i, src, t); if (!f) return; let [fw, fh] = dims(f); if (!fw) return; if (i.blur?.length && i.tipo !== 'grafico') { f = this.borra(f, i, t, fw, fh); [fw, fh] = dims(f); } if (!this.semCor && i.tipo !== 'grafico' && !neutra(i.cor)) { const g = i.tipo === 'imagem' ? this.cor.foto(i.id, f, i.cor, fw, fh, i.blur?.length ? JSON.stringify(i.blur) + t : '') : this.cor.aplica(f, i.cor, fw, fh); f = g; [fw, fh] = dims(f); } const q = caixa(P, i), n = anima(i, t), pr = mix(i.mp?.[0] ?? 0, i.mp?.[1] ?? 1, lim((t - i.s) / Math.max(.01, i.e - i.s), 0, 1));
     if (i.fundo === 'estrelas') { a.save(); a.globalAlpha = 1; ceu(a, P.w, P.h, t); a.restore(); } else if (i.fundo === 'galaxia') { a.save(); a.globalAlpha = 1; galaxia(a, P.w, P.h, t); a.restore(); }
     let zm = 1; if (i.mov === 'aproxima') zm = 1 + .14 * pr; else if (i.mov === 'afasta') zm = 1.14 - .14 * pr; let s = n.s; if (i.mov === 'cresce') s *= 1 + .04 * pr;
-    let sx = 0, sy = 0, sw = fw, sh = fh; if (i.tipo !== 'grafico') { const c = i.corte || {}, z = (c.z || 1) * zm; sw = fw / z; sh = sw * q.h / q.w; if (sh > fh / (i.tipo === 'video' ? 1 : z)) { sh = fh / (i.tipo === 'video' ? zm : z); sw = sh * q.w / q.h; } sx = lim((c.cx ?? .5) * fw - sw / 2, 0, fw - sw); sy = lim((c.cy ?? .5) * fh - sh / 2, 0, fh - sh); }
+    const [sx, sy, sw, sh] = recorte(i, fw, fh, q, zm);
     a.save(); a.globalAlpha = lim(n.op, 0, 1); a.translate(q.x + q.w / 2 + n.dx, q.y + q.h / 2 + n.dy); if (n.r) a.rotate(n.r); a.scale(s * (i.espelha ? -1 : 1), s); if (i.mescla) a.globalCompositeOperation = i.mescla;
     const X = -q.w / 2, Y = -q.h / 2;
     if (i.sombra) { a.shadowColor = `rgba(0,0,0,${i.sombra})`; a.shadowBlur = 28; a.shadowOffsetY = 10; }
@@ -119,7 +153,7 @@ export class Cena {
     if (i.fonte) { a.save(); a.globalAlpha = n.op; a.font = fonte(26, 600); const w = a.measureText(i.fonte).width + 30; a.fillStyle = 'rgba(0,0,0,.63)'; a.fillRect(60, P.h - 90, w, 44); a.fillStyle = '#e6e6e6'; meio(a, i.fonte, 75, P.h - 68); a.restore(); }
   }
   legenda(a, P, t) {
-    if (P.legenda.oculta) return; const l = P.legendas.find(x => noAr(x, t)); if (!l || !l.t) return; const E = { ...P.legenda, ...(l.est || {}) }, tam = +E.tam, y = l.y ?? (E.yInsert != null && layoutAtivo(P, t) ? E.yInsert : E.y), x = l.x ?? P.w / 2, txt = E.caixaAlta ? l.t.toUpperCase() : l.t;
+    if (P.legenda.oculta || P.itens.some(i => i.g === 'lower' && !i.comLeg && !i.oculto && noAr(i, t))) return; const l = P.legendas.find(x => noAr(x, t)); if (!l || !l.t) return; const E = { ...P.legenda, ...(l.est || {}) }, tam = +E.tam, y = l.y ?? (E.yInsert != null && layoutAtivo(P, t) ? E.yInsert : E.y), x = l.x ?? P.w / 2, txt = E.caixaAlta ? l.t.toUpperCase() : l.t;
     a.save(); a.translate(x, y); const u = t - l.s; if (E.anim === 'pop') { const k = lim((u + 1 / 30) / .14, 0, 1), s = .75 + .25 * CURVAS.volta(k); a.scale(s, s); } else if (E.anim === 'sobe') { const k = CURVAS.sai(lim((u + 1 / 30) / .16, 0, 1)); a.globalAlpha = k; a.translate(0, 26 * (1 - k)); }
     a.font = fonte(tam, E.peso, E.fam); a.textAlign = 'center'; a.lineJoin = 'round'; const m = a.measureText(txt), by = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
     if (E.estilo === 'caixa') { a.fillStyle = E.corFundo || '#f22423'; a.beginPath(); a.roundRect(-m.width / 2 - tam * .35, -tam * .72, m.width + tam * .7, tam * 1.44, tam * .22); a.fill(); }

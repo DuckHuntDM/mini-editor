@@ -4,7 +4,7 @@
 
 O Claude monta a primeira versão do vídeo. Aí falta trocar uma imagem, acertar uma legenda ou mudar uma transição, e cada pedido desses gasta tokens e tempo. Aqui você faz esses ajustes na mão, em uma timeline, e exporta o MP4.
 
-É um editor local para vídeos curtos: legendas, inserts, câmera com keyframes, transições com som, tratamento de áudio e exportação em MP4. Roda no seu PC, no navegador, sem enviar os vídeos para lugar nenhum. A interface é toda em português.
+É um editor local para vídeos curtos: legendas, inserts, câmera com keyframes, estabilização, correção de cor, blur de rosto editável, transições com som, tratamento de áudio e fila de exportação. Roda no seu PC, no navegador, sem enviar os vídeos para lugar nenhum. A interface é toda em português.
 
 ## Faça o seu fork
 Este projeto nasceu do fluxo de trabalho de um editor. A ideia é cada pessoa criar o próprio fork e adaptar ao seu jeito de editar:
@@ -25,7 +25,13 @@ Se você já edita com uma skill do Claude, o editor se adapta a ela:
 O perfil é só um arquivo de dados (`skills/<id>/perfil.json`), explicado em `docs/perfil.md`. O editor não executa nenhum script da skill, e a pasta `skills` não vai para o GitHub. Importe só skills de quem você confia, porque o Claude vai ler o texto delas.
 
 ## Usar com o Claude
-Peça ao Claude para, no fim de cada edição, gerar também o projeto editável. Um pedido que funciona como ponto de partida:
+O melhor jeito é a sua skill montar o projeto e exportar pelo próprio editor, em vez de renderizar por código e converter depois. Assim o MP4 e o projeto que você abre são a mesma coisa:
+
+1. `tools/criar_projeto.py` cria a pasta `EDITOR`;
+2. `python tools/blur_projeto.py "<pasta EDITOR>"` lista os inserts e, com o nome deles, põe blur editável nos rostos;
+3. `node render.mjs "<pasta EDITOR>" INI FIM` testa um trecho, e sem os tempos exporta o vídeo inteiro.
+
+Para começar mais simples, peça ao Claude para, no fim de cada edição, gerar também o projeto editável. Um pedido que funciona como ponto de partida:
 
 > Leia `tools/criar_projeto.py`. Depois de editar o vídeo, escreva um `mapa.json` com os cortes, as legendas, os zooms e as imagens que você usou e gere a pasta `EDITOR` dentro da pasta do vídeo.
 
@@ -58,7 +64,7 @@ npm start
 
 Na primeira vez o editor cria `config.json` a partir de `config.exemplo.json`. Em `raizes`, coloque a pasta onde ficam os seus clientes. A organização esperada é `raiz/CLIENTE/MÊS/VÍDEO`, e um vídeo aparece na tela inicial quando o arquivo tem "EDITADO" ou "EDIT" no nome.
 
-O Python serve para recuperar vídeos prontos, seguir o rosto e tratar o áudio. O painel da Epidemic Sound é opcional e usa a sua própria chave.
+O Python serve para recuperar vídeos prontos, seguir e borrar rostos, estabilizar, alongar música e tratar o áudio. O painel da Epidemic Sound é opcional e usa a sua própria chave.
 
 ## Abrir
 Dois cliques em `Abrir Mini Editor.bat`. Ele liga o servidor e abre o editor no navegador (http://localhost:4680). Deixe a janela preta aberta enquanto edita.
@@ -69,6 +75,40 @@ O painel do app do Claude não toca som. Para ouvir, use o navegador.
 Mesma organização do Premiere: Controles de efeito e Projeto em cima, à esquerda; ferramentas, timeline com trilhas e medidor de áudio embaixo; Programa alto, à direita. Nas abas ao lado de Projeto ficam Efeitos e Epidemic Sound. Não usa o Premiere nem plugins dele. As divisórias entre os painéis podem ser arrastadas e a posição fica guardada. O botão Atalhos mostra todas as teclas.
 
 A velocidade vale só para a prévia. O vídeo exportado sai em 1x.
+
+## Vários projetos abertos
+Cada projeto abre em uma aba, no alto da janela. O "+" abre outro, Alt + 1 a 9 troca de aba, e cada uma guarda a posição do cursor e o desfazer.
+
+## Exportar e fila de exportação
+Exportar mostra o formato, o limite em Mbps e o tamanho aproximado do arquivo. "Mandar para a fila" junta vários projetos, na ordem que você escolher, e exporta um de cada vez em segundo plano. Os formatos ficam em `web/formatos.js`:
+- **H.264 alta, redes sociais e leve** usam qualidade constante: gastam MB só onde a imagem pede. A alta sai menor que a exportação rápida sem diferença visível.
+- **H.264 exportação rápida**: termina bem antes, com arquivo maior.
+- **H.265**, **ProRes 422**, **MP3** e **WAV**.
+
+A estimativa vai se ajustando aos vídeos que você já exportou.
+
+## Cor
+Aba Cor: presets, ajustes finos (exposição, contraste, realces, sombras, brancos, pretos, temperatura, saturação e outros) e LUT `.cube`. Vale para o vídeo ou para cada insert, e dá para salvar os seus presets.
+
+## Estabilizar
+Em Efeitos, Câmera. Movimento suave ou câmera parada, com o zoom necessário para esconder a borda. Entra antes do "Seguir o rosto".
+
+## Blur de rosto
+Selecione o insert e use "Achar rostos" ou "Adicionar blur" em Controles de efeito. O blur é uma máscara por cima do clipe original:
+- arraste o contorno amarelo para mover e puxe o quadradinho para o tamanho;
+- "Começar no cursor" e "Terminar no cursor" dizem quando ele aparece;
+- desligar ou apagar devolve a imagem original. Trocar o arquivo do insert tira o blur, porque o rosto mudou.
+
+O detector pode perder um rosto de lado ou que entra de repente, marcar algo que não é rosto, e não sabe quem é adulto ou criança. Apague o que sobrar e cubra à mão o que faltar. **Assista ao insert inteiro antes de publicar.**
+
+## Nome e botão de seguir animados
+Em Efeitos, Gráficos: nome, cargo, foto, cores, estilo e velocidade são editáveis.
+
+## Trocar um insert
+"Substituir arquivo", ou arraste o arquivo novo para cima do insert com Alt. Posição, tempo, cor, animação e transições continuam.
+
+## Alongar a música
+Puxe a borda direita da música além do fim. O editor acha a batida e repete um trecho para completar.
 
 ## Zoom da timeline
 Ctrl + roda do mouse, teclas + e −, ou a barra acima da timeline. No máximo cada quadro fica separado, com a onda da voz em detalhe. "Ver tudo" (tecla \) mostra o vídeo inteiro.
@@ -128,6 +168,7 @@ O servidor só atende neste computador (127.0.0.1). `config.json`, a chave da Ep
 ## Licença
 Código sob licença MIT (`LICENSE`). Itens de terceiros:
 - `web/fontes/Poppins-SemiBold.ttf`: fonte Poppins, SIL Open Font License 1.1 (`web/fontes/OFL.txt`).
+- `tools/assets/yunet.onnx`: detector de rosto YuNet, do OpenCV Zoo, licença MIT (`tools/assets/yunet-LICENSE.txt`).
 - `tools/assets/haar.xml`: detector de rosto do OpenCV, Intel License (texto no próprio arquivo).
 - `mediabunny`: instalado pelo npm, com licença própria.
 

@@ -7,6 +7,9 @@ node_modules/
 # material de clientes e presets particulares
 plugins/
 skills/
+luts/
+presets-cor.json
+fila.json
 tools/assets/grade.cube
 tools/assets/nome.png
 web/galaxia.jpg

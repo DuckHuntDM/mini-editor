@@ -1,5 +1,6 @@
 // Mini Editor — servidor local (só 127.0.0.1). Node puro + ffmpeg.
 import * as epid from './epidemic.mjs'; import * as skills from './skills.mjs'; import { sonsDasTransicoes } from './web/sons.js'; import { pedacos, duracao } from './web/partes.js';
+import { criaFila } from './fila.mjs'; import { limpa as limpaSaida, FORMATOS } from './web/formatos.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -160,11 +161,13 @@ async function prepararBruto(dir, src) {       // cópia leve do original só pa
   return { url: '/cache/' + k + '.mp4', ...await sonda(st) };
 }
 // caminho do rosto no vídeo-base (tools/rosto.py), guardado no cache. so = 'extras' procura só nos trechos trazidos
-async function rostos(dir, so) {
+async function rostos(dir, so) { return medeBase(dir, so, 'rosto.py', 'rosto_', '_3'); }
+const estabs = dir => medeBase(dir, 'tudo', 'estabiliza.py', 'estab_', '_1');          // movimento da câmera, para estabilizar
+async function medeBase(dir, so, script, pre, ver) {
   const P = await lerProj(dir), b = await prepararBase(dir), nome = path.basename(b.bruto, '.mp4').replace(/^ext_([0-9a-f]+)_.*$/, 'base_$1'), X = P.base.extras || [], cortes = []; let q = 0; for (const s of P.base.segs || []) cortes.push(q += s[1]);
-  const um = async (k, ini, n) => { const f = path.join(CACHE, k + '.json'); await unico(k, async () => { if (await existe(f)) return; const t = f + '.tmp'; await naFila(() => roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'rosto.py'), b.bruto, t, String(ini / 30), String(n)])); await fsp.rename(t, f); }); return { q: ini, n, ...JSON.parse(await fsp.readFile(f, 'utf8')) }; }, T = [];
-  if (so !== 'extras') { const r = await um('rosto_' + nome.slice(5) + '_2', 0, b.quadros); if (cortes.length) r.c = cortes.slice(0, -1); T.push(r); }
-  for (const x of X) T.push(await um('rosto_' + await chave(await resolver(dir, x.src), [x.a, x.n, P.w, P.h, 2]), x.q, x.n)); return T;
+  const um = async (k, ini, n) => { const f = path.join(CACHE, k + '.json'); await unico(k, async () => { if (await existe(f)) return; const t = f + '.tmp'; await naFila(() => roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', script), b.bruto, t, String(ini / 30), String(n)])); await fsp.rename(t, f); }); return { q: ini, n, ...JSON.parse(await fsp.readFile(f, 'utf8')) }; }, T = [];
+  if (so !== 'extras') { const r = await um(pre + nome.slice(5) + ver, 0, b.quadros); if (cortes.length) r.c = r.m ? [...new Set([...r.c, ...cortes.slice(0, -1)])].sort((a, b) => a - b) : cortes.slice(0, -1); T.push(r); }
+  for (const x of X) T.push(await um(pre + await chave(await resolver(dir, x.src), [x.a, x.n, P.w, P.h, ver]), x.q, x.n)); return T;
 }
 async function prepararClipe(dir, src) {       // insert: 30 fps, GOP curto, mesma cor do vídeo
   const P = await lerProj(dir), p = await resolver(dir, src), lut = await lutNoCache(dir, P.base.lut);
@@ -213,7 +216,7 @@ function recuperar(pasta, video, modelo) {
 
 // ---------- exportação ----------
 const exps = new Map();
-async function nomeLivre(pasta, base) { for (let i = 1; ; i++) { const p = path.join(pasta, `${base}${i > 1 ? ' v' + i : ''}.mp4`); if (!await existe(p)) return p; } }
+async function nomeLivre(pasta, base, ext = 'mp4') { for (let i = 1; ; i++) { const p = path.join(pasta, `${base}${i > 1 ? ' v' + i : ''}.${ext}`); if (!await existe(p)) return p; } }
 // tratamento de um áudio: tirar ruído e reverberação (tools/tratar_audio.py). Fica em cache; o original não muda
 const trat = t => { const v = x => Math.round(Math.max(0, Math.min(1, +x || 0)) * 100) / 100, r = { ruido: v(t?.ruido), reverb: v(t?.reverb) }; return r.ruido || r.reverb ? r : null; };
 async function tratado(p, t) {
@@ -227,8 +230,13 @@ async function nivelado(p) {
   await unico(k, async () => { if (await existe(f)) return; let t = ''; await new Promise((ok, x) => { const c = spawn('ffmpeg', ['-hide_banner', '-nostats', '-i', p, '-vn', '-af', 'volumedetect', '-f', 'null', '-'], { windowsHide: true }); c.stderr.on('data', d => t += d); c.on('error', x); c.on('close', ok); });
     const m = /max_volume: (-?[\d.]+) dB/.exec(t), g = m ? Math.max(-6, Math.min(24, -2 - m[1])) : 0, tmp = path.join(CACHE, k + '.tmp.wav'); await naFila(() => ff(['-i', p, '-vn', '-af', `aresample=48000,volume=${g}dB`, '-c:a', 'pcm_s16le', tmp])); await fsp.rename(tmp, f); }); return f;
 }
-async function somDe(dir, src, tom, tr, nivela) {
-  let p = await tratado(src.startsWith('@sons/') ? path.join(AQUI, 'web', 'sons', path.basename(src)) : await resolver(dir, src), tr); if (nivela) p = await nivelado(p); const st = Math.max(-24, Math.min(24, +tom || 0)); if (!st) return p;
+// música mais longa que o arquivo: repete um trecho com a emenda na batida (tools/alonga.py)
+async function alongada(p, alvo) {
+  const [q, m] = String(alvo).split('@'), de = Math.max(0, +m || 0), a = Math.ceil(Math.min(3600, +q || 0) * 2) / 2, k = 'longa_' + await chave(p, [a, 1, ...(de ? [de] : [])]), f = path.join(CACHE, k + '.wav');
+  await unico(k, async () => { if (await existe(f)) return; const t = path.join(CACHE, k + '.tmp.wav'); await (async () => { try { await fsp.writeFile(f + '.json', await roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'alonga.py'), p, t, String(a), String(de)])); } catch (e) { throw new Erro(/(Música curta|Não achei)[^\n]*/.exec(e.message)?.[0] || 'Não consegui alongar esta música.'); } })(); await fsp.rename(t, f); }); return f;
+}
+async function somDe(dir, src, tom, tr, nivela, longa) {
+  let p = src.startsWith('@sons/') ? path.join(AQUI, 'web', 'sons', path.basename(src)) : await resolver(dir, src); if (longa) p = await alongada(p, longa); p = await tratado(p, tr); if (nivela) p = await nivelado(p); const st = Math.max(-24, Math.min(24, +tom || 0)); if (!st) return p;
   const k = 'tom_' + await chave(p, [st, 1]), f = path.join(CACHE, k + '.wav');
   await unico(k, async () => { if (await existe(f)) return; const t = path.join(CACHE, k + '.tmp.wav'); await naFila(() => ff(['-i', p, '-vn', '-af', `aresample=48000,rubberband=pitch=${2 ** (st / 12)}:pitchq=quality`, '-c:a', 'pcm_s16le', t])); await fsp.rename(t, f); }); return f;
 }
@@ -238,7 +246,7 @@ async function sonsDoTrecho(dir, P, de, dur) {
   const ex = [];
   for (const a of [...(P.audios || []), ...sonsDasTransicoes(P)]) {       // músicas, efeitos e o som das transições, recortados para o trecho exportado
     if (a.mudo || a.oculto) continue; const s = Math.max(0, a.s - de), corta = Math.max(0, de - a.s), e = Math.min(dur, a.e - de); if (e - s < .02) continue;
-    ex.push({ ...a, s, e, in: (+a.in || 0) + corta, abs: await somDe(dir, a.src, a.tom, a.trat, a.nivela) });
+    ex.push({ ...a, s, e, in: (+a.in || 0) + corta, abs: await somDe(dir, a.src, a.tom, a.trat, a.nivela, a.longa) });
   } return ex;
 }
 // n = posição da entrada da voz no ffmpeg; os outros sons vêm logo depois
@@ -282,18 +290,32 @@ async function mixar(dir, P, base) {            // devolve a mixagem inteira, an
   });
   return { mix, out, ...JSON.parse(await fsp.readFile(inf, 'utf8')) };
 }
+// junta o som e, se o formato pedir, converte a imagem
+// ffmpeg que conta o andamento em x.f e pode ser parado
+const compacta = (args, x) => new Promise((ok, no) => {
+  if (x.parado) return no(new Erro('Cancelado')); let er = ''; const c = x.proc = spawn('ffmpeg', ['-y', '-v', 'error', '-progress', 'pipe:1', '-nostats', ...args], { windowsHide: true });
+  c.stdout.on('data', d => { const m = [...String(d).matchAll(/out_time_us=(\d+)/g)].at(-1); if (m) x.f = Math.min(.999, m[1] / 1e6 / x.dur); }); c.stderr.on('data', d => er = (er + d).slice(-2000)); c.on('error', no); c.on('close', k => { x.proc = null; k !== 0 ? no(new Erro(x.parado ? 'Cancelado' : 'Falha ao compactar: ' + er.trim().split('\n').at(-1))) : ok(); });
+});
+const paraExp = x => { x.parado = true; x.proc?.kill(); };
+async function junta(args, F, op, t, x) {
+  const fs_ = ['-movflags', '+faststart', t]; if (F.som) return ff([...args, t]); if (!F.conv) return ff([...args, '-c:v', 'copy', ...fs_]);
+  if (F.crf && op.fmt !== 'h265') return compacta([...args, '-c:v', 'libx264', '-preset', 'faster', '-crf', String(F.crf), '-maxrate', op.mbps + 'M', '-bufsize', op.mbps * 2 + 'M', '-g', '60', ...fs_], x);
+  if (op.fmt === 'prores') return compacta([...args, '-c:v', 'prores_ks', '-profile:v', '2', '-vendor', 'apl0', '-pix_fmt', 'yuv422p10le', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...fs_], x);
+  const r = ['-maxrate', op.mbps + 'M', '-bufsize', op.mbps * 2 + 'M', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1', ...fs_];
+  try { await compacta([...args, '-c:v', 'hevc_nvenc', '-preset', 'p7', '-tune', 'hq', '-rc', 'vbr', '-cq', String(F.crf), '-b:v', '0', '-spatial-aq', '1', '-temporal-aq', '1', ...r], x); } catch (e) { if (x.parado) throw e; await compacta([...args, '-c:v', 'libx265', '-preset', 'medium', '-crf', '21', '-x265-params', 'log-level=error', ...r], x); }
+}
 async function expFim(id) {
   const x = exps.get(id); if (!x) throw new Erro('Exportação desconhecida', 404);
-  await x.fh.close(); const P = await lerProj(x.dir), base = await prepararBase(x.dir), dur = x.dur, args = ['-i', x.tmp], fg = path.join(CACHE, id + '.filtro.txt'), AAC = ['-c:a', 'aac', '-b:a', '256k', '-ar', '48000'];
+  await x.fh.close(); const P = x.P || await lerProj(x.dir), F = FORMATOS[x.op.fmt], base = await prepararBase(x.dir), dur = x.dur, args = F.som ? ['-f', 'lavfi', '-t', String(dur), '-i', 'color=s=16x16:r=5'] : ['-i', x.tmp], fg = path.join(CACHE, id + '.filtro.txt'), AAC = [...(F.ext === 'mp3' ? ['-c:a', 'libmp3lame', '-b:a', '320k'] : F.ext === 'mp4' ? ['-c:a', 'aac', '-b:a', '256k'] : ['-c:a', 'pcm_s16le']), '-ar', '48000'], V = F.som ? [] : ['-map', '0:v'];
   const ex = await sonsDoTrecho(x.dir, P, x.de, dur);
-  if (!base.audio && !ex.length) args.push('-map', '0:v');
-  else if (P.master?.on) { const m = await mixar(x.dir, P, base); args.push('-ss', String(x.de), '-t', String(dur), '-i', m.out, '-map', '0:v', '-map', '1:a', ...AAC); }
+  if (!base.audio && !ex.length) { if (F.som) throw new Erro('Este projeto não tem som para exportar.'); args.push(...V); }
+  else if (P.master?.on) { const m = await mixar(x.dir, P, base); args.push('-ss', String(x.de), '-t', String(dur), '-i', m.out, ...V, '-map', '1:a', ...AAC); }
   else {
     const fontes = [...new Set(ex.map(a => a.abs))]; const partes = P.base.partes?.length ? pedacos(P, base.dur) : null; args.push(...(partes ? [] : ['-ss', String(x.de)]), '-i', base.arquivo, ...fontes.flatMap(p => ['-i', p]));
-    await fsp.writeFile(fg, grafoSom(ex, fontes, base.audio, P.base.volume ?? 1, dur, 1, ex.length, partes, x.de)); args.push('-/filter_complex', fg, '-map', '0:v', '-map', '[m]', ...AAC);
+    await fsp.writeFile(fg, grafoSom(ex, fontes, base.audio, P.base.volume ?? 1, dur, 1, ex.length, partes, x.de)); args.push('-/filter_complex', fg, ...V, '-map', '[m]', ...AAC);
   }
-  const pasta = path.dirname(path.resolve(x.dir)), nome = `${x.parcial ? 'teste ' : ''}${(P.nome || path.basename(pasta)).replace(/[\\/:*?"<>|]/g, '')} - EDITOR`, t = path.join(CACHE, id + '.mux.mp4'); let saida;
-  try { await ff([...args, '-c:v', 'copy', '-movflags', '+faststart', t]); while (!saida) { const p = await nomeLivre(x.parcial ? CACHE : pasta, nome); try { await fsp.copyFile(t, p, fs.constants.COPYFILE_EXCL); saida = p; } catch (e) { if (e.code !== 'EEXIST') throw e; } } }
+  const pasta = path.dirname(path.resolve(x.dir)), nome = `${x.parcial ? 'teste ' : ''}${(P.nome || path.basename(pasta)).replace(/[\\/:*?"<>|]/g, '')} - EDITOR${{ leve: ' LEVE', h265: ' H265', prores: ' PRORES' }[x.op.fmt] || ''}`, t = path.join(CACHE, id + '.mux.' + F.ext); let saida;
+  try { await junta(args, F, x.op, t, x); while (!saida) { const p = await nomeLivre(x.parcial ? CACHE : pasta, nome, F.ext); try { await fsp.copyFile(t, p, fs.constants.COPYFILE_EXCL); saida = p; } catch (e) { if (e.code !== 'EEXIST') throw e; } } }
   finally { await fsp.rm(fg, { force: true }); await fsp.rm(t, { force: true }); await fsp.rm(x.tmp, { force: true }); }
   x.estado = 'ok'; x.saida = saida; return { saida };
 }
@@ -310,6 +332,7 @@ function mandaArquivo(req, res, p, cache = 'no-cache') {
   } else { res.writeHead(200, { ...h, 'content-length': s.size }); st = fs.createReadStream(p); }
   st.on('error', () => res.destroy()); res.on('close', () => st.destroy()); st.pipe(res);
 }
+const LUTD = path.join(AQUI, 'luts'), PRES = path.join(AQUI, 'presets-cor.json'), GRADE = path.join(AQUI, 'tools', 'assets', 'grade.cube'), presetsCor = async () => await existe(PRES) ? JSON.parse(await fsp.readFile(PRES, 'utf8')) : {};
 const rotas = {
   'GET /api/ping': async () => ({ app: 'mini-editor' }),
   'GET /api/projetos': listarProjetos,
@@ -322,6 +345,11 @@ const rotas = {
   'GET /api/midia': async q => listarMidia(q.get('dir')),
   'POST /api/base': async q => { const { arquivo, bruto, ...r } = await prepararBase(q.get('dir')); return r; },
   'POST /api/clipe': async q => prepararClipe(q.get('dir'), q.get('src')),
+  // máscaras de blur dos rostos no trecho usado de um insert
+  'POST /api/blur': async q => {
+    const p = await resolver(q.get('dir'), q.get('src')), a = Math.max(0, +q.get('a') || 0), d = Math.min(180, Math.max(.1, +q.get('d') || 5)), k = 'blur_' + await chave(p, [a, d, 1]), f = path.join(CACHE, k + '.json');
+    await unico(k, async () => { if (await existe(f)) return; const t = f + '.tmp'; await naFila(() => roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'borrar.py'), p, t, String(a), String(d)])); await fsp.rename(t, f); }); return JSON.parse(await fsp.readFile(f, 'utf8'));
+  },
   'GET /api/resolver': async q => ({ url: '/media?p=' + encodeURIComponent(await resolver(q.get('dir'), q.get('src'))) }),
   'POST /api/upload': async (q, req) => {
     const nome = path.basename(q.get('nome')).replace(/[\\/:*?"<>|]/g, '_'); if (![VID, IMG, AUD].some(r => r.test(nome))) throw new Erro('Tipo de arquivo não suportado');
@@ -330,14 +358,22 @@ const rotas = {
     const w = fs.createWriteStream(f, { flags: 'wx' }); for await (const c of req) if (!w.write(c)) await new Promise(r => w.once('drain', r)); await new Promise((r, j) => { w.on('error', j); w.end(r); });
     return { src: 'midia/' + path.basename(f), tipo: VID.test(f) ? 'video' : IMG.test(f) ? 'imagem' : 'audio' };
   },
-  'GET /api/som': async q => { const f = await somDe(q.get('dir'), q.get('src'), q.get('tom'), JSON.parse(q.get('trat') || 'null'), q.get('nivela')); return { url: dentro(f, CACHE) ? '/cache/' + path.basename(f) : dentro(f, path.join(AQUI, 'web')) ? '/sons/' + path.basename(f) : '/media?p=' + encodeURIComponent(f) }; },
+  'GET /api/som': async q => { const f = await somDe(q.get('dir'), q.get('src'), q.get('tom'), JSON.parse(q.get('trat') || 'null'), q.get('nivela'), q.get('longa')); return { url: dentro(f, CACHE) ? '/cache/' + path.basename(f) : dentro(f, path.join(AQUI, 'web')) ? '/sons/' + path.basename(f) : '/media?p=' + encodeURIComponent(f) }; },
   'POST /api/voz': async (q, req) => { const b = await prepararBase(q.get('dir')); if (!b.audio) throw new Erro('Este vídeo não tem voz.'); const f = await tratado(b.bruto, JSON.parse(await corpo(req, 1e4))); return { url: '/cache/' + path.basename(f) }; },   // para ouvir antes e depois
   'POST /api/master': async q => { const dir = q.get('dir'), m = await mixar(dir, await lerProj(dir), await prepararBase(dir)); return { mix: '/cache/' + path.basename(m.mix), url: '/cache/' + path.basename(m.out), antes: m.antes, depois: m.depois }; },
   'GET /api/brutos': async q => brutos(q.get('dir')),
   'POST /api/bruto': async q => prepararBruto(q.get('dir'), q.get('src')),
   'POST /api/rosto': async q => rostos(q.get('dir'), q.get('so')),
+  'POST /api/estab': async q => estabs(q.get('dir')),
+  // cor: presets salvos por quem usa e LUTs .cube
+  'GET /api/cor': async () => ({ presets: await presetsCor(), luts: [...(await existe(LUTD) ? (await fsp.readdir(LUTD)).filter(f => /\.cube$/i.test(f)) : []), ...(await existe(GRADE) ? ['@grade.cube'] : [])] }),
+  'PUT /api/cor': async (q, req) => { const L = JSON.parse(await corpo(req, 1e6)); if (!L || typeof L !== 'object' || Array.isArray(L) || Object.keys(L).length > 200) throw new Erro('Presets inválidos'); await fsp.writeFile(PRES + '.tmp', JSON.stringify(L, null, 1)); await fsp.rename(PRES + '.tmp', PRES); return { ok: true }; },
+  'GET /api/lut': async q => { const n = q.get('n') || '', p = n === '@grade.cube' ? GRADE : path.join(LUTD, path.basename(n)); if (!/\.cube$/i.test(p) || !await existe(p)) throw new Erro('Não achei a LUT ' + n, 404); return { t: await fsp.readFile(p, 'utf8') }; },
+  'POST /api/lut': async (q, req) => { let n = path.basename(q.get('nome') || '').replace(/[\\/:*?"<>|@]/g, '_'); if (!/\.cube$/i.test(n)) throw new Erro('Escolha um arquivo .cube'); const b = await corpo(req, 20e6); const lt = b.toString('latin1'), ln = +(/LUT_3D_SIZE\s+(\d+)/.exec(lt)?.[1] || 0); if (!ln) throw new Erro('Este arquivo não é uma LUT 3D.'); if (ln > 128 || (lt.match(/^\s*[-+.\d][-+.\deE]*\s+[-+.\d][-+.\deE]*\s+[-+.\d][-+.\deE]*\s*$/gm) || []).length !== ln ** 3) throw new Erro('Esta LUT está incompleta ou corrompida.'); await fsp.mkdir(LUTD, { recursive: true }); const e = n.slice(-5), base = n.slice(0, -5); for (let i = 2; await existe(path.join(LUTD, n)); i++) { if (b.equals(await fsp.readFile(path.join(LUTD, n)))) return { n }; n = `${base} (${i})${e}`; } await fsp.writeFile(path.join(LUTD, n), b, { flag: 'wx' }); return { n }; },
+  // cabe: o arquivo já tem o tempo pedido. Se não tiver, prepara a versão alongada e devolve a nota da emenda
+  'POST /api/alonga': async q => { const p = await resolver(q.get('dir'), q.get('src')), alvo = q.get('alvo'), { dur } = await sonda(p); if (parseFloat(alvo) <= dur + .05) return { cabe: true, dur }; const f = await alongada(p, alvo); return { dur, ...JSON.parse(await fsp.readFile(f + '.json', 'utf8')), original: dur }; },
   'GET /api/ondas': async q => {           // forma de onda: 50 picos por segundo; sem src é a voz do vídeo. Com de e dur, um pedaço em detalhe (400 por segundo)
-    const fino = +q.get('dur') > 0, passo = fino ? 40 : 80, b = q.get('src') ? { arquivo: await resolver(q.get('dir'), q.get('src')) } : await prepararBase(q.get('dir')); if (!q.get('src') && !b.audio) return [];
+    const fino = +q.get('dur') > 0, passo = fino ? 40 : 80, b = q.get('src') ? { arquivo: q.get('longa') ? await alongada(await resolver(q.get('dir'), q.get('src')), q.get('longa')) : await resolver(q.get('dir'), q.get('src')) } : await prepararBase(q.get('dir')); if (!q.get('src') && !b.audio) return [];
     const r = await roda('ffmpeg', ['-v', 'error', ...(fino ? ['-ss', String(+q.get('de') || 0), '-t', String(Math.min(60, +q.get('dur')))] : []), '-i', b.arquivo, '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', fino ? '16000' : '4000', '-f', 's16le', '-']); const s = new Int16Array(r.buffer, r.byteOffset, r.length >> 1), o = [];
     for (let i = 0; i < s.length; i += passo) { let m = 0; for (let j = i; j < i + passo && j < s.length; j++) m = Math.max(m, Math.abs(s[j])); o.push(Math.round(m / 327.68)); } return o;
   },
@@ -356,16 +392,21 @@ const rotas = {
   'POST /api/skills/pasta': async (q, req) => ({ ids: await skills.importaPasta(JSON.parse(await corpo(req, 125e6))) }),
   'POST /api/skills/remover': async (q, req) => skills.remove(JSON.parse(await corpo(req, 1e4)).id),
   'GET /api/job': async q => jobs.get(q.get('id')) || (() => { throw new Erro('Tarefa não encontrada', 404); })(),
-  'POST /api/exp/inicio': async (q, req) => { const b = JSON.parse(await corpo(req)); arqProj(b.dir); const id = crypto.randomUUID(), tmp = path.join(CACHE, id + '.exp.mp4'); exps.set(id, { dir: b.dir, dur: b.dur, de: b.de || 0, parcial: !!b.parcial, tmp, fh: await fsp.open(tmp, 'w'), estado: 'rodando' }); return { id }; },
+  'POST /api/exp/inicio': async (q, req) => { const b = JSON.parse(await corpo(req)); if (b.P && (!b.P.base || !Array.isArray(b.P.itens))) throw new Erro('Projeto inválido'); arqProj(b.dir); const id = crypto.randomUUID(), tmp = path.join(CACHE, id + '.exp.mp4'); exps.set(id, { dir: b.dir, dur: b.dur, de: b.de || 0, parcial: !!b.parcial, P: b.P || null, op: limpaSaida(b.op), ficha: b.ficha || null, tmp, fh: await fsp.open(tmp, 'w'), estado: 'rodando' }); return { id }; },
   'POST /api/exp/parte': async (q, req) => { const x = exps.get(q.get('id')); if (!x) throw new Erro('Exportação desconhecida', 404); const b = await corpo(req, 200e6); await x.fh.write(b, 0, b.length, +q.get('pos')); return { ok: true }; },
+  'GET /api/exp/estado': async q => { const x = exps.get(q.get('id')); return { f: x?.f || 0 }; },
   'POST /api/exp/fim': async q => expFim(q.get('id')),
-  'POST /api/exp/cancela': async q => { const x = exps.get(q.get('id')); if (x) { exps.delete(q.get('id')); await x.fh.close().catch(() => { }); await fsp.rm(x.tmp, { force: true }); } return { ok: true }; },
+  'POST /api/exp/cancela': async q => { const x = exps.get(q.get('id')); if (x) { paraExp(x); exps.delete(q.get('id')); await x.fh.close().catch(() => { }); await fsp.rm(x.tmp, { force: true }); } return { ok: true }; },
   'POST /api/cli': async (q, req) => { cli.set(q.get('ficha'), JSON.parse(await corpo(req))); return { ok: true }; },
+  'GET /api/fila': async () => filaExp.ver(),
+  'POST /api/fila': async (q, req) => filaExp.faz(JSON.parse(await corpo(req))),
   'GET /api/cli': async q => cli.get(q.get('ficha')) || {},
   'POST /api/navegador': async q => { navegador(q.get('p') ? '/?' + new URLSearchParams({ p: permitido(q.get('p')) }) : ''); return { ok: true }; },
   'POST /api/mostrar': async q => { spawn('explorer.exe', ['/select,', permitido(q.get('p'))], { detached: true, stdio: 'ignore' }).on('error', () => { }); return { ok: true }; },
 };
-const cli = new Map();
+const cli = new Map(), filaExp = criaFila({ aqui: AQUI, porta: PORTA, cli, erro: Erro,
+  info: async dir => { const P = await lerProj(dir), b = P.base, segs = b.segs?.length ? b.segs.reduce((a, s) => a + s[1], 0) / 30 : null, v = path.dirname(path.resolve(dir)); return { nome: P.nome || path.basename(v), onde: path.relative(RAIZES.find(r => dentro(v, r)) || v, path.dirname(v)), dur: duracao(P, segs ?? (await sonda(await resolver(dir, b.src))).dur), w: P.w, h: P.h, fps: P.fps }; },
+  solta: async ficha => { cli.delete(ficha); for (const [id, x] of exps) if (x.ficha === ficha && x.estado === 'rodando') { paraExp(x); exps.delete(id); await x.fh.close().catch(() => { }); await fsp.rm(x.tmp, { force: true }).catch(() => { }); } } });
 const srv = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   try {
@@ -373,6 +414,7 @@ const srv = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.headers['x-editor'] !== '1') throw new Erro('Pedido recusado', 403);   // barra pedidos de outros sites
     const r = rotas[req.method + ' ' + u.pathname]; if (r) return json(200, await r(u.searchParams, req));
     if (req.method !== 'GET') throw new Erro('Não existe', 404);
+    if (u.pathname === '/api/skills/foto') { const id = u.searchParams.get('id') || '', f = u.searchParams.get('f') || ''; if (!/^[\w-]+$/.test(id) || !/^[\w-][\w .-]*\.(png|jpe?g|webp)$/i.test(f)) throw new Erro('Foto inválida'); return mandaArquivo(req, res, path.join(skills.PASTA, id, f)); }
     if (u.pathname === '/media') return mandaArquivo(req, res, permitido(u.searchParams.get('p')));
     if (u.pathname === '/epidemic') return mandaArquivo(req, res, epid.daBiblioteca(u.searchParams.get('arq')));
     if (u.pathname === '/mini') {             // miniatura de clipe/imagem

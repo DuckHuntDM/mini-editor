@@ -1,5 +1,5 @@
 """Acha o rosto ao longo de um vídeo: rosto.py <video> <saida.json> [inicio_s quadros]
-Saída: {passo, p: [[x, y] a cada `passo` quadros, em 1080 de largura x proporcional], c: [quadros onde a cena corta]}; p = null se não houver rosto."""
+Saída: {passo, p: [[x, y] a cada `passo` quadros, em 1080 de largura x proporcional], c: [quadros onde a cena corta], t: [lado do rosto em cada ponto]}; p = null se não houver rosto."""
 import sys, os, json, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
@@ -38,14 +38,14 @@ if not R: raise SystemExit('Não consegui ler o vídeo.')
 n = len(R); dif = np.array([0] + [float(np.abs(a - b).mean()) for a, b in zip(mini, mini[1:])])
 # em cada instante fica o rosto mais perto do caminho; no começo e depois de um corte, o maior
 med = np.array([np.median(dif[max(0, j - 15):j + 16]) for j in range(n)]); salto = dif > np.maximum(5, 3 * med)
-P = np.full((n, 2), np.nan); V = np.full((n, 2), np.nan); ant, visto = None, -99
+P = np.full((n, 2), np.nan); V = np.full((n, 2), np.nan); TA = np.full(n, np.nan); ant, visto = None, -99
 for j, c in enumerate(R):
     if not c: continue
     if ant is None or j - visto > 12: m = max(c, key=lambda q: q[2])
     else:
         m = min(c, key=lambda q: np.hypot(q[0] - ant[0], q[1] - ant[1]))
         if np.hypot(m[0] - ant[0], m[1] - ant[1]) > .16 * w * max(1, (j - visto) / 3): continue
-    ant, visto = m, j; P[j] = m[:2]; V[j] = m[3:5]
+    ant, visto = m, j; P[j] = m[:2]; V[j] = m[3:5]; TA[j] = m[2]
 for j in range(n):                                 # tira o que ficou longe do caminho (mão ou estampa confundida com rosto)
     v = P[max(0, j - 15):j + 16]; m = np.nanmedian(v, 0) if (~np.isnan(v[:, 0])).any() else None
     if m is not None and np.hypot(*(P[j] - m)) > .3 * w: P[j] = np.nan
@@ -68,5 +68,7 @@ for a, b in zip([0] + cortes, cortes + [n]):       # preenche as falhas e tira t
         def janela(X, r, fn): Q = np.pad(X, ((r, r), (0, 0)), 'edge'); return fn(np.lib.stride_tricks.sliding_window_view(Q, 2 * r + 1, 0), -1)
         P[a:b] = F + janela(janela(C, 12, np.median), 8, np.mean)
 g = ~np.isnan(P[:, 0]); t = np.arange(n)
+def tamanho():                                     # lado do rosto em cada ponto: mediana de ~5 s, porque a caixa varia sozinha
+    TA[~ok] = np.nan; r = [np.nanmedian(TA[max(0, j - 15):j + 16]) if (~np.isnan(TA[max(0, j - 15):j + 16])).any() else np.nan for j in range(n)]; r = np.array(r); v = ~np.isnan(r); return (np.interp(t, t[v], r[v]) * f).round(1).tolist()
 for e in (0, 1): P[:, e] = np.interp(t, t[g], P[g, e])
-json.dump({'passo': PASSO, 'p': (P * f).round(1).tolist(), 'c': [j * PASSO for j in cortes], 'achou': round(float(ok.mean()), 3)}, open(sai, 'w')); print(n, 'pontos', f'{ok.mean():.0%}', len(cortes), 'cortes')
+json.dump({'passo': PASSO, 'p': (P * f).round(1).tolist(), 'c': [j * PASSO for j in cortes], 'achou': round(float(ok.mean()), 3), 't': tamanho()}, open(sai, 'w')); print(n, 'pontos', f'{ok.mean():.0%}', len(cortes), 'cortes')

@@ -53,7 +53,7 @@ Depois de escrever, confira com `node tools/perfil.mjs <id>`. Um campo desconhec
 | `legenda` | `fam` (Montserrat, Poppins, Roboto, Lora), `tam`, `peso`, `cor`, `corFundo`, `estilo` (sombra, contorno, caixa), `anim` (vazio, pop, sobe), `y`, `yInsert` (altura quando há insert), `sombra`, `sombraOp`, `caixaAlta`, `oculta`. |
 | `camera` | Zoom automático. `livre`: `za` e `zb` se alternam por frase. `insert` e `gancho`: `z` fixo. `ty` é a altura do rosto na tela. No gancho, `rel` é a distância do rosto até o fim da headline. |
 | `insert` | Onde entra um insert novo. `borda` suaviza a borda de baixo. Precisa de `x`, `y`, `w` e `h`. |
-| `graficos` | Botões prontos na aba Skill. `g` é o tipo e `dados` são os campos dele (lista `CAMPOS` em `web/graficos.js`). `gancho: true` marca a headline, que manda na câmera do gancho. |
+| `graficos` | Botões prontos na aba Skill. `g` é o tipo e `dados` são os campos dele (lista `CAMPOS` em `web/graficos.js`). `gancho: true` marca a headline, que manda na câmera do gancho. Nome animado (`lower`): `nome`, `cargo`, `cor`, `corNome`, `fundo` (com cor, vira cartão), `filete`, `fam`. Botão de seguir (`seguir`): `nome`, `arroba`, `foto` (arquivo na pasta da skill), `cor`, `fundo`, `corNome`, `anel`. |
 | `transicoes` | `favoritas` aparecem primeiro e entram no rodízio automático (chaves de `TRANSICOES` em `web/fx.js`). `aviso` é a regra da skill. |
 | `etapas` | Lista de conferência, na ordem de trabalho. `aba` põe um botão que leva ao painel certo. As marcações ficam salvas no projeto. |
 | `exigir` | Com `true`, exportar com itens sem marcar mostra um aviso antes. |
