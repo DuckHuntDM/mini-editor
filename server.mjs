@@ -90,7 +90,7 @@ async function prepararBase(dir) {
   const P = await lerProj(dir), b = P.base, src = await resolver(dir, b.src), lut = await lutNoCache(dir, b.lut);
   const aud = b.audio ? await resolver(dir, b.audio) : null;
   const outros = {}; for (const s of b.segs || []) if (s[2] && !outros[s[2]]) outros[s[2]] = await resolver(dir, s[2]);       // vários brutos: segs = [início, quadros, arquivo]
-  const k = 'base_' + await chave(src, [b.segs, b.tirar, lut, P.w, P.h, aud && await chave(aud, 1), 2, ...(!aud && (b.segs?.length || b.tirar?.length) ? ['som'] : []), ...await Promise.all(Object.values(outros).map(f => chave(f, 1)))]), saida = path.join(CACHE, k + '.mp4');
+  const k = 'base_' + await chave(src, [b.segs, b.tirar, lut, P.w, P.h, aud && await chave(aud, 1), 2, ...(!aud && (b.segs?.length || b.tirar?.length) ? ['som2'] : []), ...await Promise.all(Object.values(outros).map(f => chave(f, 1)))]), saida = path.join(CACHE, k + '.mp4');
   await unico(k, async () => {
     if (await existe(saida)) return;
     const enq = `scale=${P.w}:${P.h}:force_original_aspect_ratio=increase,crop=${P.w}:${P.h},setsar=1`;
@@ -131,7 +131,7 @@ async function somCortado(b, src, outros, k, total) {
   const tem = new Map(); for (const f of new Set(L.map(s => s[2] ? outros[s[2]] : src))) tem.set(f, (await sonda(f)).audio); if (![...tem.values()].some(Boolean)) return null;
   const tmp = await fsp.mkdtemp(path.join(CACHE, 'som-')), f = path.join(CACHE, k + '.som.wav');
   try {
-    await Promise.all(L.map(([a, nf, de], i) => naFila(async () => { const p = de ? outros[de] : src, s = nf / 30; await ff([...(tem.get(p) ? ['-ss', String(a), '-t', String(s + .1), '-i', p, '-map', '0:a:0'] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-vn', '-af', `aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end_sample=${nf * 1600},afade=t=in:d=0.004,afade=t=out:st=${Math.max(0, s - .004)}:d=0.004`, '-c:a', 'pcm_s16le', path.join(tmp, `a${i}.wav`)]); })));
+    await Promise.all(L.map(([a, nf, de], i) => naFila(async () => { const p = de ? outros[de] : src, s = nf / 30; await ff([...(tem.get(p) ? ['-ss', String(a), '-t', String(s + .1), '-i', p, '-map', '0:a:0'] : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo']), '-vn', '-af', `aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo,apad,atrim=end_sample=${nf * 1600},afade=t=in:d=0.004,afade=t=out:st=${Math.max(0, s - .004)}:d=0.004`, '-c:a', 'pcm_s16le', path.join(tmp, `a${i}.wav`)]); })));
     await fsp.writeFile(path.join(tmp, 'l.txt'), L.map((_, i) => `file 'a${i}.wav'`).join('\n')); await ff(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'l.txt'), '-c', 'copy', '-rf64', 'auto', f]); return f;
   } finally { await fsp.rm(tmp, { recursive: true, force: true }); }
 }
