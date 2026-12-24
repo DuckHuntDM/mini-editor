@@ -1,6 +1,7 @@
 // Mini Editor — servidor local (só 127.0.0.1). Node puro + ffmpeg.
 import * as epid from './epidemic.mjs'; import * as skills from './skills.mjs'; import { sonsDasTransicoes } from './web/sons.js'; import { pedacos, duracao } from './web/partes.js';
 import { criaFila } from './fila.mjs'; import { limpa as limpaSaida, FORMATOS } from './web/formatos.js';
+import { criaFeedback } from './feedback.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -411,6 +412,10 @@ const rotas = {
   'POST /api/cli': async (q, req) => { cli.set(q.get('ficha'), JSON.parse(await corpo(req))); return { ok: true }; },
   'GET /api/fila': async () => filaExp.ver(),
   'POST /api/fila': async (q, req) => filaExp.faz(JSON.parse(await corpo(req))),
+  'GET /api/feedback': async () => feedback.ver(),
+  'POST /api/feedback': async (q, req) => feedback.nova(JSON.parse(q.get('m') || '{}'), await corpo(req, 40e6)),
+  'POST /api/feedback/muda': async (q, req) => feedback.muda(JSON.parse(await corpo(req, 1e5))),
+  'POST /api/feedback/pasta': async () => { const f = feedback.ver().arquivo; if (!await existe(f)) throw new Erro('Ainda não há feedback gravado.', 404); spawn('explorer.exe', ['/select,', f], { detached: true, stdio: 'ignore' }).on('error', () => { }); return { ok: true }; },
   'GET /api/cli': async q => cli.get(q.get('ficha')) || {},
   'POST /api/navegador': async q => { navegador(q.get('p') ? '/?' + new URLSearchParams({ p: permitido(q.get('p')) }) : ''); return { ok: true }; },
   'POST /api/mostrar': async q => { spawn('explorer.exe', ['/select,', permitido(q.get('p'))], { detached: true, stdio: 'ignore' }).on('error', () => { }); return { ok: true }; },
@@ -418,6 +423,7 @@ const rotas = {
 const cli = new Map(), filaExp = criaFila({ aqui: AQUI, porta: PORTA, cli, erro: Erro,
   info: async dir => { const P = await lerProj(dir), b = P.base, segs = b.segs?.length ? b.segs.reduce((a, s) => a + s[1], 0) / 30 : null, v = path.dirname(path.resolve(dir)); return { nome: P.nome || path.basename(v), onde: path.relative(RAIZES.find(r => dentro(v, r)) || v, path.dirname(v)), dur: duracao(P, segs ?? (await sonda(await resolver(dir, b.src))).dur), w: P.w, h: P.h, fps: P.fps }; },
   solta: async ficha => { cli.delete(ficha); for (const [id, x] of exps) if (x.ficha === ficha && x.estado === 'rodando') { paraExp(x); exps.delete(id); await x.fh.close().catch(() => { }); await fsp.rm(x.tmp, { force: true }).catch(() => { }); } } });
+const feedback = criaFeedback({ pasta: process.env.FEEDBACK || path.join(AQUI, 'feedback'), erro: Erro, ouve: async f => { try { return String(await roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'ouvir.py'), f])); } catch (e) { throw new Erro(/FALTA: ([^\n]*)/.exec(e.message)?.[1] || 'Não consegui transcrever. O áudio está guardado.'); } } });
 const srv = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   try {
@@ -426,6 +432,7 @@ const srv = http.createServer(async (req, res) => {
     const r = rotas[req.method + ' ' + u.pathname]; if (r) return json(200, await r(u.searchParams, req));
     if (req.method !== 'GET') throw new Erro('Não existe', 404);
     if (u.pathname === '/api/skills/foto') { const id = u.searchParams.get('id') || '', f = u.searchParams.get('f') || ''; if (!/^[\w-]+$/.test(id) || !/^[\w-][\w .-]*\.(png|jpe?g|webp)$/i.test(f)) throw new Erro('Foto inválida'); return mandaArquivo(req, res, path.join(skills.PASTA, id, f)); }
+    if (u.pathname === '/api/feedback/audio') return mandaArquivo(req, res, feedback.som(u.searchParams.get('id')));
     if (u.pathname === '/media') return mandaArquivo(req, res, permitido(u.searchParams.get('p')));
     if (u.pathname === '/epidemic') return mandaArquivo(req, res, epid.daBiblioteca(u.searchParams.get('arq')));
     if (u.pathname === '/mini') {             // miniatura de clipe/imagem

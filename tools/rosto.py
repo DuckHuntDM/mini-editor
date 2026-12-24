@@ -3,6 +3,7 @@ Saída: {passo, p: [[x, y] a cada `passo` quadros, em 1080 de largura x proporci
 import sys, os, json, subprocess
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
+if not hasattr(cv2, 'CascadeClassifier'): raise SystemExit(f'A versão {cv2.__version__} do OpenCV não traz o detector de rosto que o editor usa. Feche o editor, rode no terminal:  "{sys.executable}" -m pip install "opencv-python>=4.6,<5"  e abra de novo.')
 vid, sai = sys.argv[1:3]; ini, nq = (float(sys.argv[3]), int(sys.argv[4])) if len(sys.argv) > 4 else (0, 0)
 PASSO, FPS = 5, 30; cv2.setNumThreads(1)
 i = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', vid], capture_output=True, text=True).stdout)['streams'][0]

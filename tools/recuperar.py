@@ -8,6 +8,7 @@ os.environ.setdefault('OPENBLAS_NUM_THREADS', '2')
 import hashlib, threading
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
+if not hasattr(cv2, 'CascadeClassifier'): raise SystemExit(f'A versão {cv2.__version__} do OpenCV não traz o detector de rosto que o editor usa. Feche o editor, rode no terminal:  "{sys.executable}" -m pip install "opencv-python>=4.6,<5"  e abra de novo.')
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
 from criar_projeto import novo, quadro, png, FPS
 pasta, video, modelo = sys.argv[1:4]; ED = os.path.join(pasta, 'EDITOR'); FIN = os.path.join(pasta, video)

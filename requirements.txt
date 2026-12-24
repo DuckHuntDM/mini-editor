@@ -1,4 +1,5 @@
 numpy
-opencv-python
+# a versão 5 tirou o detector de rosto (CascadeClassifier) que o editor usa
+opencv-python>=4.6,<5
 # opcional: só para recuperar a legenda de vídeos antigos
 faster-whisper

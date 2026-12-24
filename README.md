@@ -62,6 +62,8 @@ pip install -r requirements.txt
 npm start
 ```
 
+Se aparecer `module 'cv2' has no attribute 'CascadeClassifier'`, o OpenCV instalado é o 5, que não serve. Rode `pip install "opencv-python>=4.6,<5"` e abra o editor de novo.
+
 Na primeira vez o editor cria `config.json` a partir de `config.exemplo.json`. Em `raizes`, coloque a pasta onde ficam os seus clientes. A organização esperada é `raiz/CLIENTE/MÊS/VÍDEO`, e um vídeo aparece na tela inicial quando o arquivo tem "EDITADO" ou "EDIT" no nome.
 
 O Python serve para recuperar vídeos prontos, seguir e borrar rostos, estabilizar, alongar música e tratar o áudio. O painel da Epidemic Sound é opcional e usa a sua própria chave.
@@ -104,6 +106,14 @@ O detector pode perder um rosto de lado ou que entra de repente, marcar algo que
 ## Nome e botão de seguir animados
 Em Efeitos, Gráficos: nome, cargo, foto, cores, estilo e velocidade são editáveis.
 
+## Aplicativo (protótipo, só Windows)
+A pasta `app` transforma o editor em um programa com janela própria, sem a janela preta. É uma casca em Rust (Tauri) em volta do mesmo editor, então Node, FFmpeg e Python continuam necessários. Para gerar o seu, com Rust e as ferramentas C++ do Visual Studio instalados: `cargo build --release` dentro de `app`, e copie `app/target/release/mini-editor-app.exe` para a pasta do editor.
+
+## Feedback por voz
+Notou algo para melhorar enquanto edita? "Gravar feedback" (Alt + V), fale, e aperte de novo. O editor guarda o projeto, o momento do vídeo e o item selecionado, transcreve no seu PC e junta tudo em `feedback/feedback.md`. Depois é só pedir ao Claude para ler esse arquivo. "Feedbacks" mostra a lista para corrigir, marcar como resolvido ou apagar. A pasta `feedback` não vai para o GitHub.
+
+Precisa de `faster-whisper` (já está no `requirements.txt`) e do modelo de voz, baixado uma vez (cerca de 480 MB): `python tools/ouvir.py --baixar`. Sem ele, o áudio fica guardado do mesmo jeito.
+
 ## Trocar um insert
 "Substituir arquivo", ou arraste o arquivo novo para cima do insert com Alt. Posição, tempo, cor, animação e transições continuam.
 
@@ -140,11 +150,17 @@ Lâmina (C) divide qualquer item, inclusive o vídeo e a voz, que são cortados 
 ## Várias legendas
 Ctrl + clique soma, Shift + clique pega um intervalo, Ctrl+A pega todas, e arrastar a partir de um ponto vazio da timeline laça. Mover, apagar e mudar o estilo valem para o grupo.
 
+## Vários elementos na tela
+Shift + clique (ou Ctrl + clique) no preview soma ou tira um elemento, e Shift + arrastar laça. Depois, arraste um deles para mover todos, ou use X, Y e Centralizar em Controles de efeito. Também vale para blocos selecionados na timeline. Legendas, trilhas travadas e inserts no espaço do cliente não saem do lugar.
+
 ## Tratamento de áudio
 Tirar ruído e Tirar reverberação ficam na voz (clique num ponto vazio da timeline) e em cada áudio. Rodam neste PC, sem internet (`tools/tratar_audio.py`). A masterização vale para o som final (voz, trilha e efeitos), entra só na exportação e pode ser ouvida antes no mesmo painel.
 
 ## Gráficos de aula
 Em Efeitos há Selo de capítulo, Etiqueta de imagem e Cartão de lista, todos com texto editável. Um item no espaço de insert pode usar o fundo Céu de estrelas ou Galáxia (`web/galaxia-padrao.jpg`; um `web/galaxia.jpg` seu tem preferência) e o movimento "Cresce com a moldura".
+
+## Animações cinéticas
+Em Efeitos há nove peças animadas, todas editáveis em Controles de efeito: Frase cinética, Rolo de palavras, Contador, Barra de progresso, Fundo com luz, Recorte animado (com uma foto sua), Faixa que se desenha, Círculo (troca de cena ou toque) e Grade e detalhes. Na Frase cinética, `*palavra*` põe na caixa e `_palavra_` usa a cor de destaque. A fonte Inter Tight vem junto (licença em `web/fontes/OFL-InterTight.txt`).
 
 ## Epidemic Sound
 "Minha biblioteca" lê `Documentos\Epidemic Sound`. "Buscar online" usa a conexão oficial (MCP): crie a chave em epidemicsound.com, Conta → API keys, e cole no painel. Ela fica criptografada pelo Windows em `epidemic.chave` e só abre neste usuário. O que você usa é copiado para `EDITOR\midia`.

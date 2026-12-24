@@ -127,7 +127,8 @@ export class Cena {
       this.regiao(a, b.canvas, x, y, w, h, ti, t, ins[0].borda);
     } else for (const i of ins) this.item(a, P, i, t, src);
     for (const q of tr) if (q.alvo === 'fundo' || !q.alvo) this.tela(a, q, t);
-    for (const i of sobre) this.item(a, P, i, t, src);
+    // camadas que acompanham a câmera: mesmo zoom, deslocamento e giro do vídeo
+    let K = null; for (const i of sobre) if (i.cam) { K ??= camera(P, trk, t); const p = i.cam === true ? 1 : +i.cam || 1, z = 1 + (K.z - 1) * p; a.save(); if (K.r) { a.translate(W / 2, H / 2); a.rotate(K.r * p); a.translate(-W / 2, -H / 2); } a.translate(-K.x0 * K.z * p, -K.y0 * K.z * p); a.scale(z, z); this.item(a, P, i, t, src); a.restore(); } else this.item(a, P, i, t, src);
     this.legenda(a, P, t);
     for (const q of tr) if (q.alvo === 'tudo') this.tela(a, q, t);
     ctx.drawImage(a.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height);

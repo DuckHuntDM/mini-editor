@@ -10,6 +10,7 @@ skills/
 luts/
 presets-cor.json
 fila.json
+feedback/
 tools/assets/grade.cube
 tools/assets/nome.png
 web/galaxia.jpg
@@ -18,3 +19,4 @@ EDITOR/
 *.mov
 *.MOV
 __pycache__/
+*.exe

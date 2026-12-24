@@ -1,4 +1,5 @@
 // Gráficos editáveis, no mesmo desenho dos gfx.py das skills. Cada um vira um canvas em tamanho natural (com cache).
+import { DESENHOS, CAMPOS_C, FONTES_C, ligaFotos } from './cinetico.js';
 const med = globalThis.OffscreenCanvas ? new OffscreenCanvas(4, 4).getContext('2d') : null;   // no Node (perfil.js) só a lista de campos é usada
 export const fonte = (tam, peso = 700, fam = 'Montserrat') => `${peso} ${tam}px "${fam}", ${fam === 'Lora' ? 'Georgia, serif' : 'Roboto, sans-serif'}`;
 const larg = (t, f) => { med.font = f; return med.measureText(t).width; };
@@ -100,10 +101,11 @@ export const CAMPOS = {
   lista: { nome: 'Cartão de lista', c: [['sobre', 'Linha de cima', 'txt'], ['titulo', 'Título', 'txt'], ...[1, 2, 3, 4].flatMap(n => [['i' + n, 'Item ' + n, 'txt'], ['d' + n, 'Detalhe ' + n, 'area']]), ['cor', 'Cor', 'cor']] },
   inscreva: { nome: 'Inscreva-se', c: [] },
 };
+ligaFotos(FOTOS); Object.assign(D, DESENHOS); Object.assign(CAMPOS, CAMPOS_C);
 const cache = new Map();
 export function grafico(g, dados) { const k = g + JSON.stringify(dados || {}); let c = cache.get(k); if (!c) { c = (D[g] || D.texto)(dados || {}); cache.set(k, c); if (cache.size > 300) cache.delete(cache.keys().next().value); } return c; }
 // gráfico que se monta na tela: desenha o estado do instante, sem guardar no cache
-export const ANIMADOS = { lower: { ent: .75, sai: .45 }, seguir: { livre: true } };
+export const ANIMADOS = { lower: { ent: .75, sai: .45 }, seguir: { livre: true }, ...Object.fromEntries(Object.keys(DESENHOS).map(g => [g, { livre: true }])) };
 export const graficoEm = (i, t) => { const A = ANIMADOS[i.g]; if (!A) return grafico(i.g, i.dados); if (A.livre) return D[i.g](i.dados || {}, Math.max(0, t - i.s) + 1 / 30, i.e - t); const p = Math.min(1, Math.max(0, Math.min((t - i.s + 1 / 30) / Math.max(.05, +(i.dados?.dEnt ?? A.ent)), (i.e - t) / Math.max(.05, +(i.dados?.dSai ?? A.sai))))); return p >= 1 ? grafico(i.g, i.dados) : D[i.g](i.dados || {}, p); };
 export const limpaCache = () => cache.clear();
-export async function carregaFontes() { const f = ['600 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Montserrat', '500 40px Montserrat', '600 40px Poppins', '400 40px Roboto', '700 40px Roboto', '900 40px Roboto', '700 40px Lora']; await Promise.all(f.map(x => document.fonts.load(x).catch(() => { }))); limpaCache(); }
+export async function carregaFontes() { const f = ['600 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Montserrat', '500 40px Montserrat', '600 40px Poppins', '400 40px Roboto', '700 40px Roboto', '900 40px Roboto', '700 40px Lora', ...FONTES_C]; await Promise.all(f.map(x => document.fonts.load(x).catch(() => { }))); limpaCache(); }
