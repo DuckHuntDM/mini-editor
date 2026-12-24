@@ -73,6 +73,13 @@ Dois cliques em `Abrir Mini Editor.bat`. Ele liga o servidor e abre o editor no 
 
 O painel do app do Claude não toca som. Para ouvir, use o navegador.
 
+## Atualizar
+O botão Atualizar, no alto da janela, procura a versão nova no GitHub e fica azul quando existe uma. Ele mostra o que mudou e só instala depois do clique. O editor salva os projetos abertos, troca os arquivos e reabre sozinho.
+
+Projetos, `config.json`, chave, skills e LUTs não são tocados. Se você mudou o código, o que só você mexeu fica; quando a versão nova muda o mesmo arquivo, a tela avisa e a sua cópia vai para `versoes-anteriores` (ficam as três últimas). Se a versão nova não abrir, ele volta para a anterior.
+
+Fez um fork? Coloque `"atualizaDe": "seu-usuario/seu-repositorio"` no `config.json` para receber as versões do seu. Em pasta clonada com git, o botão avança o `main` e nunca passa por cima de mudanças suas.
+
 ## Tela
 Mesma organização do Premiere: Controles de efeito e Projeto em cima, à esquerda; ferramentas, timeline com trilhas e medidor de áudio embaixo; Programa alto, à direita. Nas abas ao lado de Projeto ficam Efeitos e Epidemic Sound. Não usa o Premiere nem plugins dele. As divisórias entre os painéis podem ser arrastadas e a posição fica guardada. O botão Atalhos mostra todas as teclas.
 

@@ -1,7 +1,7 @@
 // Mini Editor — servidor local (só 127.0.0.1). Node puro + ffmpeg.
 import * as epid from './epidemic.mjs'; import * as skills from './skills.mjs'; import { sonsDasTransicoes } from './web/sons.js'; import { pedacos, duracao } from './web/partes.js';
 import { criaFila } from './fila.mjs'; import { limpa as limpaSaida, FORMATOS } from './web/formatos.js';
-import { criaFeedback } from './feedback.mjs';
+import { criaFeedback } from './feedback.mjs'; import { criaAtualizador } from './atualiza.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -31,14 +31,14 @@ function permitido(p) {
 const existe = p => fsp.access(p).then(() => true, () => false);
 
 // ---------- processos ----------
-function roda(cmd, args, opt = {}) {
-  return new Promise((ok, falha) => {
+let ativos = 0; function roda(cmd, args, opt = {}) {
+  ativos++; return new Promise((ok, falha) => {
     const p = spawn(cmd, args, { windowsHide: true, ...opt }); const out = []; let err = '';
     p.stdout?.on('data', d => { out.push(d); opt.aoSair?.(d.toString()); });
     p.stderr?.on('data', d => { err = (err + d).slice(-6000); });
     p.on('error', falha);
     p.on('close', c => c === 0 ? ok(Buffer.concat(out)) : falha(new Erro(`${path.basename(cmd)} falhou: ${err.trim().slice(-900)}`, 500)));
-  });
+  }).finally(() => ativos--);
 }
 const ff = (args, opt) => roda('ffmpeg', ['-y', '-v', 'error', ...args], opt);
 async function sonda(p) {
@@ -412,6 +412,9 @@ const rotas = {
   'POST /api/cli': async (q, req) => { cli.set(q.get('ficha'), JSON.parse(await corpo(req))); return { ok: true }; },
   'GET /api/fila': async () => filaExp.ver(),
   'POST /api/fila': async (q, req) => filaExp.faz(JSON.parse(await corpo(req))),
+  'GET /api/versao': async q => atual.ver(q.get('ja') === '1'),
+  'GET /api/atualiza': async () => atual.estado(),
+  'POST /api/atualiza': async () => atual.instala(),
   'GET /api/feedback': async () => feedback.ver(),
   'POST /api/feedback': async (q, req) => feedback.nova(JSON.parse(q.get('m') || '{}'), await corpo(req, 40e6)),
   'POST /api/feedback/muda': async (q, req) => feedback.muda(JSON.parse(await corpo(req, 1e5))),
@@ -424,6 +427,8 @@ const cli = new Map(), filaExp = criaFila({ aqui: AQUI, porta: PORTA, cli, erro:
   info: async dir => { const P = await lerProj(dir), b = P.base, segs = b.segs?.length ? b.segs.reduce((a, s) => a + s[1], 0) / 30 : null, v = path.dirname(path.resolve(dir)); return { nome: P.nome || path.basename(v), onde: path.relative(RAIZES.find(r => dentro(v, r)) || v, path.dirname(v)), dur: duracao(P, segs ?? (await sonda(await resolver(dir, b.src))).dur), w: P.w, h: P.h, fps: P.fps }; },
   solta: async ficha => { cli.delete(ficha); for (const [id, x] of exps) if (x.ficha === ficha && x.estado === 'rodando') { paraExp(x); exps.delete(id); await x.fh.close().catch(() => { }); await fsp.rm(x.tmp, { force: true }).catch(() => { }); } } });
 const feedback = criaFeedback({ pasta: process.env.FEEDBACK || path.join(AQUI, 'feedback'), erro: Erro, ouve: async f => { try { return String(await roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'ouvir.py'), f])); } catch (e) { throw new Erro(/FALTA: ([^\n]*)/.exec(e.message)?.[1] || 'Não consegui transcrever. O áudio está guardado.'); } } });
+const atual = criaAtualizador({ aqui: AQUI, porta: PORTA, repo: CFG.atualizaDe || 'DuckHuntDM/mini-editor', roda, python: () => python(), erro: Erro, fechaPorta: () => new Promise(r => { srv.close(() => r()); srv.closeAllConnections(); }),
+  ocupado: () => filaExp.ver().on || [...exps.values()].some(x => x.estado === 'rodando') ? 'Há um vídeo exportando. Espere terminar para atualizar.' : '', tarefas: () => ativos > 0 || feedback.ver().notas.some(n => n.estado === 'ouvindo') });
 const srv = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), json = (c, o) => { res.writeHead(c, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   try {
