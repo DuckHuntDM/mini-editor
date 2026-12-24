@@ -27,6 +27,9 @@ export function criaAtualizador({ aqui, porta, repo, roda, python, ocupado, tare
   const novidade = m => { const [t, ...r] = m.split('\n'); return { t: t.slice(0, 200), l: r.filter(x => /^- /.test(x)).map(x => x.slice(2, 300)) }; };
   const arvore = async sha => new Map((await baixa(`${API}/git/trees/${sha}?recursive=1`)).tree.filter(x => x.type === 'blob').map(x => [x.path, x.sha]));
 
+  // ponta do main sem gastar as 60 consultas por hora da API: ela só é usada quando há mesmo versão nova
+  const ponta = async () => fonte ? null : /([0-9a-f]{40}) refs\/heads\/main\b/.exec(String(await baixa(`https://github.com/${repo}.git/info/refs?service=git-upload-pack`, true)))?.[1];
+
   async function procura() {
     if (noGit) {
       let de; try { de = await git('rev-parse', 'HEAD'); await git('fetch', '-q', '--no-tags', GIT, 'main'); } catch (e) { throw new Erro(e.code === 'ENOENT' ? 'Esta pasta usa git, mas não achei o git neste PC.' : 'Não consegui falar com o GitHub. Confira a internet e tente de novo.', 502); }
@@ -34,6 +37,7 @@ export function criaAtualizador({ aqui, porta, repo, roda, python, ocupado, tare
       return { nova: true, de, para, propria: meus > 0, mexidos: [], mudancas: (await git('log', '--no-merges', '--format=%B%x00', '-12', de + '..' + para)).split('\0').map(x => x.trim()).filter(Boolean).map(novidade) };
     }
     const de = minha(); if (!de) { const c = await baixa(API + '/commits/main'); return { nova: true, de: null, para: c.sha, mexidos: [], mudancas: [novidade(c.commit.message)] }; }
+    if (await ponta().catch(e => { if (/internet/.test(e.message)) throw e; }) === de) return { nova: false, de };
     let c; try { c = await baixa(`${API}/compare/${de}...main`); } catch (e) { if (e.http === 404) return { nova: true, de, para: null, propria: true, mexidos: [], mudancas: [] }; throw e; }
     if (c.status === 'identical' || c.status === 'behind') return { nova: false, de };
     const para = c.commits.length >= c.ahead_by ? c.commits.at(-1).sha : (await baixa(API + '/commits/main')).sha, A = await arvore(de), B = await arvore(para);
