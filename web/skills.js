@@ -26,13 +26,13 @@ export function telaSkills({ h, api, avisa, dialogo, fecha }, alvo) {
 }
 
 // aba Skill dentro do editor
-export function painelSkill({ h, P, L, atual, escolhe, poe, estilo, mudou, vaiAba, TRANSICOES, poeTrans }) {
+export function painelSkill({ h, nomeAba, P, L, atual, escolhe, poe, estilo, mudou, vaiAba, TRANSICOES, poeTrans }) {
   const pf = atual?.perfil, sel = h('select', { ariaLabel: 'Skill deste vídeo', onchange: e => escolhe(e.target.value) }, h('option', { value: '' }, 'Nenhuma'), ...L.filter(s => s.perfil).map(s => h('option', { value: s.id }, s.perfil.nome))); sel.value = atual?.id || '';
   const topo = h('label', { className: 'cp' }, h('span', {}, 'Skill deste vídeo'), sel);
   if (!pf) return [topo, h('p', { className: 'dica' }, L.some(s => s.perfil) ? 'Escolha uma skill para ver o estilo, os gráficos e a conferência dela.' : 'Nenhuma skill pronta. Importe na tela inicial, em Skills de edição.')];
   const F = P.feito || {}, E = pf.etapas || [], tot = E.reduce((a, e) => a + e.itens.length, 0), feitos = E.reduce((a, e) => a + e.itens.filter(i => F[i]).length, 0);
   return [topo, pf.descricao ? h('p', { className: 'dica' }, pf.descricao) : null,
-    ...(E.length ? [h('h3', {}, `Conferência ${feitos} de ${tot}`), h('progress', { max: tot, value: feitos, ariaLabel: 'Conferência' }), ...E.map(e => h('div', { className: 'etp' }, h('div', { className: 'lk' }, h('b', {}, e.titulo), e.aba ? h('button', { onclick: () => vaiAba(e.aba) }, 'Abrir ' + e.aba) : null), ...e.itens.map(i => h('label', { className: 'ck' }, h('input', { type: 'checkbox', checked: !!F[i], onchange: x => { const f = { ...P.feito }; if (x.target.checked) f[i] = true; else delete f[i]; P.feito = f; mudou(); } }), h('span', {}, i)))))] : []),
+    ...(E.length ? [h('h3', {}, `Conferência ${feitos} de ${tot}`), h('progress', { max: tot, value: feitos, ariaLabel: 'Conferência' }), ...E.map(e => h('div', { className: 'etp' }, h('div', { className: 'lk' }, h('b', {}, e.titulo), e.aba ? h('button', { onclick: () => vaiAba(e.aba) }, 'Abrir ' + nomeAba(e.aba)) : null), ...e.itens.map(i => h('label', { className: 'ck' }, h('input', { type: 'checkbox', checked: !!F[i], onchange: x => { const f = { ...P.feito }; if (x.target.checked) f[i] = true; else delete f[i]; P.feito = f; mudou(); } }), h('span', {}, i)))))] : []),
     ...(pf.graficos?.length ? [h('h3', {}, 'Gráficos prontos'), h('div', { className: 'lk' }, ...pf.graficos.map(g => poe(g)))] : []),
     ...(pf.transicoes?.favoritas?.length || pf.transicoes?.aviso ? [h('h3', {}, 'Transições da skill'), pf.transicoes.aviso ? h('p', { className: 'dica' }, pf.transicoes.aviso) : null, h('div', { className: 'lk' }, ...(pf.transicoes.favoritas || []).map(k => h('button', { onclick: () => poeTrans(k) }, TRANSICOES[k].nome)))] : []),
     ...(pf.legenda || pf.camera ? [h('h3', {}, 'Estilo da skill'), h('p', { className: 'dica' }, 'Muda este vídeo inteiro. Ctrl+Z desfaz.'), h('div', { className: 'lk' }, pf.legenda ? h('button', { onclick: () => estilo('legenda') }, 'Aplicar legenda') : null, pf.camera ? h('button', { onclick: () => estilo('camera') }, 'Aplicar câmera') : null)] : [])].filter(Boolean);

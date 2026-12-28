@@ -80,8 +80,13 @@ Projetos, `config.json`, chave, skills e LUTs não são tocados. Se você mudou 
 
 Fez um fork? Coloque `"atualizaDe": "seu-usuario/seu-repositorio"` no `config.json` para receber as versões do seu. Em pasta clonada com git, o botão avança o `main` e nunca passa por cima de mudanças suas.
 
-## Tela
-Mesma organização do Premiere: Controles de efeito e Projeto em cima, à esquerda; ferramentas, timeline com trilhas e medidor de áudio embaixo; Programa alto, à direita. Nas abas ao lado de Projeto ficam Efeitos e Epidemic Sound. Não usa o Premiere nem plugins dele. As divisórias entre os painéis podem ser arrastadas e a posição fica guardada. O botão Atalhos mostra todas as teclas.
+## Tela: modo Premiere ou modo CapCut
+O seletor no alto da janela troca as janelas, as cores, os nomes e os atalhos. O projeto é o mesmo: dá para trocar no meio da edição sem perder seleção, cursor ou desfazer, e a escolha fica guardada.
+
+- **Premiere:** Origem, Controles de efeito e Texto à esquerda; Cor Lumetri, Áudio essencial, Skill e Epidemic Sound no meio; Projeto e Efeitos embaixo, ao lado das ferramentas, da timeline e do medidor; Programa à direita. Há uma área de trabalho para vídeo em pé (Vertical) e outra para deitado (Edição). Ctrl + K divide, C é a lâmina, V a seleção.
+- **CapCut:** Mídia, Áudio, Texto, Adesivos, Transições, Legendas, Filtros e Câmera à esquerda; Player no meio; propriedades com deslizantes à direita; timeline na largura toda. Ctrl + B divide, B é a lâmina, A a seleção.
+
+As divisórias podem ser arrastadas (dois cliques voltam ao padrão) e cada modo guarda as suas. O botão direito na timeline abre o menu do bloco, e dois cliques em uma legenda ou gráfico vão direto ao texto. O botão do teclado mostra todos os atalhos do modo em uso. Não usa o Premiere, o CapCut nem plugins deles.
 
 A velocidade vale só para a prévia. O vídeo exportado sai em 1x.
 
@@ -128,7 +133,7 @@ Precisa de `faster-whisper` (já está no `requirements.txt`) e do modelo de voz
 Puxe a borda direita da música além do fim. O editor acha a batida e repete um trecho para completar.
 
 ## Zoom da timeline
-Ctrl + roda do mouse, teclas + e −, ou a barra acima da timeline. No máximo cada quadro fica separado, com a onda da voz em detalhe. "Ver tudo" (tecla \) mostra o vídeo inteiro.
+Ctrl + roda do mouse, teclas + e − (Ctrl + e Ctrl − no modo CapCut), ou a barra acima da timeline. No máximo cada quadro fica separado, com a onda da voz em detalhe. "Ver o vídeo inteiro" (tecla \, ou Shift + Z no modo CapCut) mostra tudo.
 
 ## Mover blocos
 Todo bloco pode ser arrastado: legendas, transições, sons de transição, câmera, gráficos, inserts, vídeo e áudios. Inserts, gráficos e áudios também mudam de trilha, para cima e para baixo. Um pedaço do vídeo (corte antes com a Lâmina):

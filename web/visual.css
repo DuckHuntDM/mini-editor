@@ -1,0 +1,292 @@
+/* Aparência e arrumação dos dois layouts (html[data-modo] e html[data-grade]). Os dados de cada um estão em modos.js */
+/* ===== visual.css — carregar DEPOIS de estilo.css ===== */
+/* Os nomes antigos (--vao --f0..--f3 --l --t --t2 --az --hd) continuam: a tela atual já muda de cor sozinha. */
+html[data-modo=premiere]{
+  --vao:#0f0f0f; --f0:#161616; --f1:#1e1e1e; --f2:#292929; --f3:#363636; --fh:#444444;   /* vão, campo, painel, faixa de seção, botão, botão com mouse */
+  --l:#3a3a3a; --lc:#737373;                                   /* divisória; contorno de campo e caixa de marcar */
+  --t:#dedede; --t2:#a8a8a8; --t3:#707070;                     /* texto, secundário, só desabilitado */
+  --az:#58a6ff; --pri:#1f6fd0; --prih:#1a62ba; --prit:#ffffff; /* valor/foco; botão principal */
+  --ativo:#23466e; --ativot:#ffffff;                           /* ligado, linha escolhida */
+  --bom:#5fcf87; --alerta:#f0b84a; --ruim:#ff8a80;
+  --rp:3px; --rb:3px; --rc:3px; --rbl:2px;                     /* raio: painel, botão, cartão, clipe */
+  --vaop:3px; --resp:8px;                                      /* vão entre painéis, respiro interno */
+  --htopo:36px; --habas:28px; --hb:24px; --hcampo:22px; --hcp:24px; --hsec:26px; --htr:28px; --hd:184px; --rg:50px;
+  --fonte:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --fs:12px; --fsm:11px; --ic:16px;
+  --fxv:#232323; --fxa:#1f2322; --alvo:#2b5a8c; --alvot:#ffffff;            /* fundo das faixas; etiqueta V1/A1 */
+  --regua:#1e1e1e; --reguat:#a8a8a8; --reguab:#c9b52f; --agulha:#58a6ff; --selb:#ffffff;
+  --c-base:#8c93d9; --c-base-t:#10111c; --c-lay:#a2aaf0; --c-lay-t:#10111c;
+  --c-voz:#3fae90; --c-voz-t:#04130d; --c-aud:#3fae90; --c-aud-t:#04130d; --c-sfx:#4f9c5a; --c-sfx-t:#0b140c; --onda:#0b4335;
+  --c-leg:#d8a25e; --c-leg-t:#1a1208; --c-tra:#b9a184; --c-tra-t:#17120b; --c-graf:#d583c9; --c-graf-t:#1c0f1a; --c-cam:#b98ce0; --c-cam-t:#160e1d;
+}
+html[data-modo=capcut]{
+  --vao:#09090a; --f0:#101012; --f1:#1a1a1d; --f2:#26262a; --f3:#323238; --fh:#404047;
+  --l:#2c2c31; --lc:#74747f;
+  --t:#f0f0f2; --t2:#a6a6b0; --t3:#6d6d77;
+  --az:#22d3e0; --pri:#22d3e0; --prih:#5be2ec; --prit:#03191b;
+  --ativo:#123f44; --ativot:#c9f8fc;
+  --bom:#5fd39a; --alerta:#f3bd55; --ruim:#ff8b92;
+  --rp:8px; --rb:6px; --rc:6px; --rbl:4px;
+  --vaop:6px; --resp:12px;
+  --htopo:44px; --habas:58px; --hb:30px; --hcampo:30px; --hcp:34px; --hsec:36px; --htr:40px; --hd:104px; --rg:28px;
+  --fonte:"Inter Tight","Segoe UI",system-ui,sans-serif; --fs:13px; --fsm:11.5px; --ic:20px;
+  --fxv:#151517; --fxa:#151517; --alvo:transparent; --alvot:#a6a6b0;
+  --regua:#1a1a1d; --reguat:#a6a6b0; --reguab:transparent; --agulha:#ffffff; --selb:#ffffff;
+  --c-base:#1f7681; --c-base-t:#ffffff; --c-lay:#1d5a80; --c-lay-t:#ffffff;
+  --c-voz:#2d62b3; --c-voz-t:#ffffff; --c-aud:#2d62b3; --c-aud-t:#ffffff; --c-sfx:#4a63b8; --c-sfx-t:#ffffff; --onda:#b9d6ff;
+  --c-leg:#ab5433; --c-leg-t:#ffffff; --c-tra:#55555f; --c-tra-t:#ffffff; --c-graf:#8a5a12; --c-graf-t:#ffffff; --c-cam:#6b47ae; --c-cam-t:#ffffff;
+}
+/* ---- base ---- */
+html[data-modo] body{background:var(--vao);color:var(--t);font:var(--fs)/1.4 var(--fonte)}
+html[data-modo] .ic{width:var(--ic);height:var(--ic);flex:none;fill:none;stroke:currentColor;display:block}
+html[data-modo] button{background:var(--f3);border-radius:var(--rb);min-height:var(--hb);transition:background .12s,color .12s}
+html[data-modo] button:hover{background:var(--fh)}
+html[data-modo] button:disabled{opacity:1;color:var(--t3);background:none;cursor:default}
+html[data-modo] :focus-visible{outline:2px solid var(--az);outline-offset:1px}
+@media(prefers-reduced-motion:reduce){html[data-modo] *{transition:none!important}}
+/* ---- painel e divisória ---- */
+html[data-modo] .painel{background:var(--f1);border-radius:var(--rp);overflow:hidden}
+html[data-modo] .painel.foco{box-shadow:inset 0 0 0 1px var(--az)}
+html[data-modo=capcut] .painel.foco{box-shadow:none}
+html[data-modo] .miolo{padding:var(--resp)}
+html[data-modo] .dv:hover,html[data-modo] .dh:hover{background:var(--az)}
+/* ---- abas: Premiere = só texto; CapCut = ícone em cima ---- <button role=tab aria-selected><svg class=ic><span>Mídia</span></button> */
+html[data-modo] .abas{min-height:var(--habas);gap:2px;padding:0 6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:var(--f1);border-bottom:1px solid var(--vao)}
+html[data-modo] .abas>[role=tab]{background:none;border-radius:0;color:var(--t2);height:var(--habas);padding:0 9px;white-space:nowrap;flex:none}
+html[data-modo] .abas>[role=tab]:hover{color:var(--t)}
+html[data-modo=premiere] .abas>[role=tab] .ic{display:none}
+html[data-modo=premiere] .abas>[aria-selected=true],html[data-modo=premiere] .ab{color:var(--t);box-shadow:inset 0 -2px var(--t)}
+html[data-modo=capcut] .abas>[role=tab]{display:grid;justify-items:center;align-content:center;gap:4px;min-width:58px;padding:0 6px;font-size:var(--fsm)}
+html[data-modo=capcut] .abas>[aria-selected=true]{color:var(--az);box-shadow:none}
+html[data-modo=capcut] .ab{box-shadow:none;color:var(--t);font-weight:600}
+html[data-modo=capcut] #linha>.abas,html[data-modo=capcut] #palco>.abas,html[data-modo=capcut] .abas.baixa{min-height:38px}
+html[data-modo=capcut] .abas.baixa>[role=tab]{display:block;height:38px;min-width:0;padding:0 12px;font-size:var(--fs)}            /* abas do inspetor: sem ícone */
+html[data-modo=capcut] .abas.baixa>[aria-selected=true]{box-shadow:inset 0 -2px var(--az)}
+/* ---- botão de ícone e botão principal ---- */
+html[data-modo] .bi,html[data-modo] #canto button,html[data-modo] #tools button,html[data-modo] .tr button,html[data-modo] .volta{background:none;color:var(--t2);width:var(--hb);height:var(--hb);padding:0;display:inline-grid;place-items:center;flex:none}
+html[data-modo] :is(.bi,#canto button,#tools button,.tr button,.volta):hover{background:var(--f3);color:var(--t)}
+html[data-modo] :is(.bi,#canto button,#tools button)[aria-pressed=true]{background:var(--ativo);color:var(--ativot)}
+html[data-modo] :is(.bi,#canto button,.tr button):disabled{color:var(--t3);background:none}
+html[data-modo] .sep{width:1px;height:16px;background:var(--l);margin:0 4px;flex:none}
+html[data-modo] .pri{background:var(--pri);color:var(--prit);font-weight:600;padding:0 14px}
+html[data-modo] .pri:hover{background:var(--prih)}
+html[data-modo] .pri:disabled{background:var(--f3);color:var(--t3)}
+/* ---- campo, lista, caixa de marcar ---- */
+html[data-modo] :is(input:not([type=range],[type=checkbox],[type=radio],[type=color]),select,textarea){background:var(--f0);border:1px solid var(--lc);border-radius:var(--rb);min-height:var(--hcampo);padding:1px 8px;color:var(--t)}
+html[data-modo] ::placeholder{color:var(--t2);opacity:1}
+html[data-modo] :is(input[type=checkbox],input[type=radio]){accent-color:var(--pri);width:15px;height:15px}
+html[data-modo] .cbusca{position:relative;flex:1}                                           /* <label class=cbusca>ÍCONE<input type=search></label> */
+html[data-modo] .cbusca .ic{position:absolute;left:7px;top:50%;translate:0 -50%;width:14px;height:14px;color:var(--t2);pointer-events:none}
+html[data-modo] .cbusca input[type=search]{padding-left:27px}
+/* ---- deslizante: o JS grava style="--p:60%" junto com o valor ---- */
+html[data-modo] input[type=range]{appearance:none;background:none;height:20px;margin:0;cursor:pointer;min-width:40px}
+html[data-modo] input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--az) var(--p,0%),var(--lc) 0)}
+html[data-modo] input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:var(--t);border:0;box-shadow:0 0 0 2px var(--f1)}
+html[data-modo] input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:var(--lc)}
+html[data-modo] input[type=range]::-moz-range-progress{height:3px;border-radius:2px;background:var(--az)}
+html[data-modo] input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--t)}
+/* ---- linha de propriedade ----
+<div class="cp" data-kf="1"><button class="bi cron"></button><span>Escala</span><div><input type=range class=desl><span class=hot>100%</span><span class=kfn>‹ ◆ ›</span><button class=volta></button></div></div> */
+html[data-modo] .cp{min-height:var(--hcp);padding:0;gap:8px;grid-template-columns:minmax(84px,38%) minmax(0,1fr)}
+html[data-modo] :is(#dir,#som) .cp{border-top:1px solid var(--f2);padding-left:18px}
+html[data-modo] .cp:has(>.cron){grid-template-columns:var(--hb) minmax(70px,34%) minmax(0,1fr)}
+html[data-modo] :is(#dir,#som) .cp:has(>.cron){padding-left:0;gap:4px}
+html[data-modo] .cp>div{gap:4px}
+html[data-modo] .cp>span{color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-modo] .cp:hover>span{color:var(--t)}
+html[data-modo] .hot{color:var(--az);cursor:ew-resize;font-variant-numeric:tabular-nums;border-bottom:1px dotted currentColor;user-select:none}
+html[data-modo=capcut] .hot{color:var(--t);border:1px solid var(--lc);border-radius:var(--rb);background:var(--f0);min-width:62px;height:28px;line-height:26px;text-align:center;padding:0 6px}
+html[data-modo=premiere] .cp .desl{display:none}
+html[data-modo=capcut] .cp .desl{flex:1}
+html[data-modo=capcut] :is(#dir,#som) .cp{border-top:0;padding-left:0}
+html[data-modo] .volta{margin-left:auto;visibility:hidden}
+html[data-modo] :is(.cp:hover,.cp:focus-within) .volta,html[data-modo] .cp[data-mudou] .volta{visibility:visible}
+html[data-modo] .kfn{display:inline-flex;align-items:center;margin-left:auto;color:var(--t2)}
+html[data-modo] .kfn+.volta{margin-left:0}
+html[data-modo] .kfn .ic{width:14px;height:14px}
+html[data-modo] .kfn .no,html[data-modo] .cron[aria-pressed=true]{color:var(--az)}                     /* .no = há keyframe neste quadro (usar losangoCheio) */
+html[data-modo=capcut] .cron{display:none}
+html[data-modo=capcut] .cp:has(>.cron){grid-template-columns:minmax(84px,38%) minmax(0,1fr)}
+html[data-modo] .kt{background:var(--f0);border-radius:var(--rb)}
+html[data-modo] .kt i{background:var(--t2)} html[data-modo] .kt i.on{background:var(--az)} html[data-modo] .kt u{border-color:var(--agulha)}
+/* ---- seção recolhível ---- */
+html[data-modo] :is(#dir,#som) h3,html[data-modo] details>summary{min-height:var(--hsec);display:flex;align-items:center;gap:6px;margin:0 calc(var(--resp)*-1);padding:0 var(--resp);background:none;border-top:1px solid var(--l);font-size:var(--fs);font-weight:600;color:var(--t);cursor:pointer;list-style:none}
+html[data-modo] details>summary::-webkit-details-marker{display:none}
+html[data-modo] details>summary::before,html[data-modo] :is(#dir,#som) h3::before{content:"";flex:none;width:6px;height:6px;margin:0 4px 0 2px;border:solid var(--t2);border-width:0 1.5px 1.5px 0;rotate:-45deg;translate:0 0;transition:rotate .12s}
+html[data-modo] details[open]>summary::before,html[data-modo] :is(#dir,#som) h3:not(.fechado)::before{rotate:45deg}
+html[data-modo] details{margin:0 calc(var(--resp)*-1);border:0} html[data-modo] details>summary{margin:0} html[data-modo] details>div{padding:8px var(--resp)}
+html[data-modo=capcut] :is(#dir,#som) h3 i{display:none}
+html[data-modo=premiere] :is(:is(#dir,#som) h3,details>summary):hover{background:var(--f2)}
+/* ---- cartão de mídia e de efeito ---- */
+html[data-modo] :is(.pv,.md){gap:8px}
+html[data-modo] :is(.pv,.md)>button,html[data-modo] .pu>button{background:none;border-radius:var(--rc);padding:0;overflow:hidden;text-align:left}
+html[data-modo] :is(.pv canvas,.md img,.md .nota){border-radius:var(--rc);background:var(--f0)}
+html[data-modo] .pv span,html[data-modo] #proj .md em{padding:4px 2px 2px;font-size:var(--fsm);line-height:1.3;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-modo] :is(.pv,.md)>button:hover :is(span,em){color:var(--t)}
+html[data-modo] :is(.pv,.md,.pu)>button:hover{box-shadow:0 0 0 1px var(--lc)}
+html[data-modo] :is(.pv,.md,.pu)>button[aria-pressed=true]{box-shadow:0 0 0 2px var(--az)}
+html[data-modo] .md .nota{color:var(--t2)} html[data-modo] .md .nota .ic{width:28px;height:28px}
+/* ---- cabeçalho de faixa ---- */
+html[data-modo] .fx{background:var(--fxv);border-bottom:1px solid var(--vao)} html[data-modo] .fx.audio{background:var(--fxa)}
+html[data-modo] .fx>.cab{background:var(--f1);border-right:1px solid var(--vao);padding:0 4px;gap:2px;font-size:var(--fsm);color:var(--t2)}
+html[data-modo] .cab b{background:var(--alvo);color:var(--alvot);min-width:28px;height:18px;align-self:center;border-radius:2px;margin:0 4px}
+html[data-modo] .cab button{background:none;color:var(--t2);width:22px;height:100%;max-height:24px;min-height:0;padding:0;display:grid;place-items:center;flex:none}
+html[data-modo] .cab button:hover{color:var(--t);background:var(--f3)}
+html[data-modo] .cab button.sim{color:var(--az)} html[data-modo] .cab button.nao{color:var(--ruim)}
+html[data-modo] .cab .ic{width:14px;height:14px}
+html[data-modo=premiere] .cab button.trv:not(.sim){opacity:0} html[data-modo=premiere] .cab:is(:hover,:focus-within) button.trv{opacity:1}
+html[data-modo=capcut] .cab{justify-content:flex-end} html[data-modo=capcut] .cab>span{display:none}
+html[data-modo=capcut] .cab b{margin-right:auto;min-width:0;font-weight:500}
+/* ---- clipes ---- */
+html[data-modo] .bl{border-radius:var(--rbl);background:var(--c);color:var(--ct);box-shadow:inset 0 0 0 1px #0005;font-size:11px;line-height:16px;padding:0;container-type:inline-size}
+html[data-modo] .bl em{display:block;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:24px){html[data-modo] .bl em{visibility:hidden}}
+html[data-modo] .c-base{--c:var(--c-base);--ct:var(--c-base-t)} html[data-modo] .c-lay{--c:var(--c-lay);--ct:var(--c-lay-t)}
+html[data-modo] .c-voz{--c:var(--c-voz);--ct:var(--c-voz-t)} html[data-modo] .c-audios{--c:var(--c-aud);--ct:var(--c-aud-t)} html[data-modo] .c-sfx{--c:var(--c-sfx);--ct:var(--c-sfx-t)}
+html[data-modo] .c-legendas{--c:var(--c-leg);--ct:var(--c-leg-t)} html[data-modo] .c-transicoes{--c:var(--c-tra);--ct:var(--c-tra-t)}
+html[data-modo] .c-graf{--c:var(--c-graf);--ct:var(--c-graf-t)} html[data-modo] .c-camera{--c:var(--c-cam);--ct:var(--c-cam-t)}
+html[data-modo] .bl.vazio{background:repeating-linear-gradient(135deg,var(--f0) 0 6px,var(--f2) 6px 12px);color:var(--t2)}
+html[data-modo] .bl:hover{box-shadow:inset 0 0 0 1px #fff9}
+html[data-modo] .bl.sel{box-shadow:inset 0 0 0 2px var(--selb),inset 0 0 0 3px #000;filter:none;z-index:1}
+html[data-modo=capcut] .bl.sel:not(.fixo)::before,html[data-modo=capcut] .bl.sel:not(.fixo)::after{background:var(--selb);width:min(7px,14%)}   /* alças de aparar */
+html[data-modo=capcut] .c-lay:has(img) em{display:inline-block;max-width:100%;background:#000b;color:#fff;border-radius:0 0 4px 0}
+html[data-modo] .bl.off{opacity:.4} html[data-modo] .fx.trava .bl{opacity:.55}
+html[data-modo] .kf{background:var(--t);box-shadow:0 0 0 1px #000}
+/* ---- régua, canto e agulha ---- */
+html[data-modo] #regua,html[data-modo] #canto{background:var(--regua)}
+html[data-modo] #canto{border-right:1px solid var(--vao)}
+html[data-modo] :is(#tempo,#tc2,#tc3){color:var(--az);font-variant-numeric:tabular-nums}
+html[data-modo=capcut] #tempo{color:var(--t)} html[data-modo=capcut] :is(#tc2,#tc3){display:none}
+html[data-modo] #agulha{border-left-color:var(--agulha)} html[data-modo] #agulha::before{border-top-color:var(--agulha)}
+html[data-modo] #agulha::after{background:color-mix(in srgb,var(--agulha) 15%,transparent)}
+html[data-modo=capcut] #agulha::before{left:-6px;width:11px;height:14px;border:0;background:var(--agulha);border-radius:3px 3px 6px 6px}
+/* ---- transporte ---- */
+html[data-modo] .tr{gap:2px;align-items:center;min-height:var(--htr)}
+html[data-modo] .tr #play{color:var(--t);width:calc(var(--hb) + 6px);height:calc(var(--hb) + 4px)}
+html[data-modo=capcut] :is(#ant,#prox){display:none}                                  /* continuam nas setas ↑ ↓ e no menu */
+html[data-modo] #barra i{border-color:var(--agulha)} html[data-modo] #barra i::before{border-color:var(--agulha) var(--agulha) transparent}
+html[data-modo=capcut] #barra{height:14px;background:linear-gradient(var(--lc),var(--lc)) 0 50%/100% 3px no-repeat}
+/* ---- menu ---- <div class=menu role=menu><button role=menuitem>ÍCONE<span>Dividir</span><kbd>Ctrl+K</kbd></button><hr></div> */
+html[data-modo] .menu{position:fixed;z-index:50;min-width:210px;padding:4px;background:var(--f2);border:1px solid var(--lc);border-radius:calc(var(--rb) + 2px);box-shadow:0 10px 28px #000a}
+html[data-modo] .menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--hb);padding:0 8px;background:none;text-align:left}
+html[data-modo] .menu button:is(:hover,:focus-visible){background:var(--ativo);color:var(--ativot);outline-offset:-2px}
+html[data-modo] .menu kbd{margin-left:auto;padding-left:20px;font:var(--fsm) var(--fonte);color:var(--t2)} html[data-modo] .menu button:is(:hover,:focus-visible) kbd{color:inherit}
+html[data-modo] .menu hr{border:0;border-top:1px solid var(--l);margin:4px 0} html[data-modo] .menu .perigo{color:var(--ruim)}
+/* ---- seletor de modo ---- <div class=modo role=radiogroup aria-label="Estilo da tela"><button role=radio aria-pressed=true>Premiere</button><button role=radio>CapCut</button></div> */
+html[data-modo] .modo{display:inline-flex;gap:2px;padding:2px;background:var(--f0);border:1px solid var(--l);border-radius:calc(var(--rb) + 2px)}
+html[data-modo] .modo button{background:none;color:var(--t2);min-height:22px;padding:0 10px;font-size:var(--fsm)}
+html[data-modo] .modo button[aria-pressed=true]{background:var(--ativo);color:var(--ativot)}
+/* ---- estado vazio ---- <div class=vz>ÍCONE<b>Nenhuma mídia ainda</b><p>Arraste arquivos para cá.</p><button class=pri>Importar</button></div> */
+html[data-modo] .vz{min-height:150px;height:100%;display:grid;place-content:center;justify-items:center;gap:6px;padding:20px;text-align:center;color:var(--t2)}
+html[data-modo] .vz .ic{width:32px;height:32px} html[data-modo] .vz b{color:var(--t);font-weight:600} html[data-modo] .vz p{margin:0 0 6px;max-width:32ch}
+html[data-modo] .vz.solta{outline:2px dashed var(--az);outline-offset:-8px;color:var(--t)}
+/* ---- dicas: title no botão; o que precisa ficar à mão vai no "?" da seção; o balão é do "?" ---- */
+html[data-modo] .aj{margin-left:auto;font-weight:400}
+html[data-modo] .balao{position:fixed;z-index:60;max-width:260px;padding:8px 10px;background:var(--f3);color:var(--t);border:1px solid var(--lc);border-radius:var(--rb);font-size:var(--fs);font-weight:400;box-shadow:0 6px 18px #0009}
+html[data-modo] .dica{color:var(--t2);font-size:var(--fsm)}
+/* ---- sobras com cor fixa em estilo.css ---- */
+html[data-modo] :is(.lk .on,.rodape button[aria-pressed=true],.lg.sel){background:var(--ativo);color:var(--ativot)}
+html[data-modo] .rodape{background:var(--f1);bottom:calc(var(--resp)*-1);margin:10px calc(var(--resp)*-1) calc(var(--resp)*-1)} html[data-modo] .rodape .pri{background:var(--pri)}
+html[data-modo] #abasP{background:var(--vao)} html[data-modo] .abaP{border-radius:var(--rb) var(--rb) 0 0} html[data-modo] .abaP.on{box-shadow:inset 0 2px var(--az)}
+html[data-modo] #abasP .atual.tem{background:var(--ativo);color:var(--ativot)}
+html[data-modo] progress{accent-color:var(--pri)} html[data-modo] dialog{background:var(--f1);border-color:var(--lc);border-radius:calc(var(--rp) + 2px)}
+
+/* ===== arrumação das janelas: uma grade só, trocada por modo e formato ===== */
+#app{grid-template-rows:var(--htopo) minmax(0,1fr);gap:0}
+@media(min-width:651px){
+ #mesa{display:grid;min-height:0;min-width:0}
+ #pA{grid-area:A}#pB{grid-area:B}#pC{grid-area:C}#palco{grid-area:P}#linha{grid-area:l}#tools{grid-area:t}#medidor{grid-area:m}#d1{grid-area:d1}#d2{grid-area:d2}#d3{grid-area:d3}#dh{grid-area:dh}
+ html[data-modo=premiere]{--xA:clamp(300px,var(--wA),60vw);--xC:clamp(200px,var(--wC),calc(var(--xA) - 60px))}
+ html[data-modo=premiere] #mesa{grid-template-rows:minmax(160px,1fr) var(--vaop) min(var(--hB),calc(100vh - 210px))}
+ html[data-grade=vertical]{--wA:36vw;--wC:15vw;--wP:24vw;--hB:50vh}
+ html[data-grade=vertical] #mesa{grid-template-columns:var(--xC) var(--vaop) 34px calc(var(--xA) - var(--xC) - 34px - var(--vaop)) var(--vaop) minmax(0,1fr) 56px var(--vaop) clamp(260px,var(--wP),45vw);grid-template-areas:"A A A A d1 B B d2 P" "dh dh dh dh dh dh dh d2 P" "C d3 t l l l m d2 P"}
+ html[data-grade=edicao]{--wA:48vw;--wC:24vw;--hB:46vh}
+ html[data-grade=edicao] #mesa{grid-template-columns:var(--xC) var(--vaop) 34px calc(var(--xA) - var(--xC) - 34px - var(--vaop)) var(--vaop) minmax(0,1fr) 56px;grid-template-areas:"A A A A d1 P P" "dh dh dh dh dh dh dh" "C d3 t l l l m"}
+ html[data-grade=edicao] #d2{display:none}
+ html[data-modo=capcut] #mesa{grid-template-rows:minmax(220px,1fr) var(--vaop) min(var(--hB),calc(100vh - 270px));padding:0 var(--vaop) var(--vaop)}
+ html[data-grade=padrao]{--wB:31vw;--wA:27vw;--hB:44vh}
+ html[data-grade=padrao] #mesa{grid-template-columns:clamp(480px,var(--wB),50vw) var(--vaop) minmax(0,1fr) var(--vaop) clamp(320px,var(--wA),40vw);grid-template-areas:"B d1 P d2 A" "dh dh dh dh dh" "l l l l l"}
+ html[data-grade=empe]{--wB:44vw;--wP:22.4vw;--hB:44vh}
+ html[data-grade=empe] #mesa{grid-template-columns:clamp(480px,var(--wB),60vw) var(--vaop) minmax(0,1fr) var(--vaop) clamp(280px,var(--wP),40vw);grid-template-areas:"B d1 A d2 P" "dh dh dh d2 P" "l l l d2 P"}
+ html[data-modo=capcut] :is(#pC,#d3){display:none}
+ html[data-modo=capcut] #medidor{grid-area:P;justify-self:end;align-self:center;width:5px;height:50%;padding:0;margin:0 6px 0 0;pointer-events:none;z-index:2;gap:1px;background:none}
+ html[data-modo=capcut] #medidor span{display:none}
+}
+html[data-modo] :is(.dv,.dh){margin:0;z-index:7;position:relative}
+.dv::after,.dh::after{content:"";position:absolute;inset:0}.dv::after{left:-3px;right:-3px}.dh::after{top:-3px;bottom:-3px}
+#canto{height:var(--rg);margin-top:calc(-1*var(--rg))}#dest{top:var(--rg)}#solta span{top:calc(var(--rg) + 2px)}#agulha,#solta{top:calc(var(--rg) - 16px)}
+/* ---- topo ---- */
+html[data-modo] #topo{padding:0 8px;background:var(--f1);border-bottom:1px solid var(--vao);gap:10px}
+html[data-modo=capcut] #topo{background:var(--vao);border:0}
+html[data-modo] #topo nav{align-items:center;gap:2px}
+html[data-modo] #topo nav button{height:100%;min-height:0;color:var(--t2);background:none;padding:0 12px;font-size:var(--fs);width:auto}
+html[data-modo] #topo nav button:hover{color:var(--t)}
+html[data-modo=premiere] #topo nav [aria-current]{color:var(--t);box-shadow:inset 0 -2px var(--t)}
+html[data-modo] #topo nav #voltar{padding:0 9px}
+html[data-modo=capcut] .so-pr{display:none}
+html[data-modo=premiere] #exporta2{display:none}
+#salvo,#carga{align-self:center;padding-left:8px;font-size:var(--fsm)}
+#topo select{width:auto;min-width:0;max-width:150px}
+/* ---- ferramentas e ações da timeline ---- */
+html[data-modo] #tools{margin:0;gap:2px;padding:6px 0;background:var(--f1);border-radius:var(--rp)}
+html[data-modo=premiere] #tools{border-right:1px solid var(--vao)}
+#acoesT{display:flex;gap:2px}html[data-modo] #canto{padding:3px 6px}html[data-modo] #canto div{margin-top:0}
+html[data-modo] #canto button{width:24px;height:22px;min-height:0}html[data-modo] #canto .ic{width:15px;height:15px}
+html[data-modo=premiere] #tc2{line-height:20px;padding-left:4px}
+html[data-modo=capcut] #tools{flex-direction:row;padding:0;background:none;flex:none}
+html[data-modo=capcut] #linha>.abas{padding:0 10px;gap:4px}
+html[data-modo=capcut] #linha>.abas :is(#tools,#acoesT) .ic{width:17px;height:17px}
+html[data-modo=capcut] #tools::after{content:"";width:1px;height:16px;background:var(--l);margin:0 6px;align-self:center}
+html[data-modo=capcut] :is(#nome3,#nome2){display:none}
+#linha .abas .bi{flex:none}
+html[data-modo] #medidor{background:var(--f1);margin:0}html[data-modo=capcut] #medidor{background:none}
+/* ---- painéis ---- */
+:is(#dir,#fil,#som,#txt,#cor) .fs{display:none!important}
+html[data-modo] #dir h2,html[data-modo] :is(#som,#fil,#cor) h2{display:block;background:none;padding:0;margin:0 0 8px;font-size:var(--fs);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orig{container-type:size}.oq{height:min(calc(100cqh - 60px),520px)}
+.troca{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px var(--resp);background:var(--ativo);color:var(--ativot)}
+.topoL{display:flex;align-items:center;gap:2px;position:sticky;top:calc(var(--resp)*-1);margin:calc(var(--resp)*-1) calc(var(--resp)*-1) 6px;padding:6px var(--resp);background:var(--f1);z-index:2}
+.alvoL{font-weight:400;color:var(--az);margin-left:4px}
+html[data-modo] :is(#dir,#som) h3{font-weight:600}
+#cor h3{border-top:1px solid var(--l);background:none;padding-top:8px}
+html[data-modo=capcut] .cp{grid-template-columns:minmax(92px,32%) minmax(0,1fr)}
+html[data-modo=capcut] :is(#dir,#som,#cor) .cp:has(.desl,input[type=range]){grid-template-columns:minmax(92px,32%) minmax(0,1fr)}
+html[data-modo=capcut] .hot+input{width:62px}
+html[data-modo=capcut] .cp .hot{flex:none}
+html[data-modo=capcut] .cab .hot{min-width:0;height:20px;line-height:18px;padding:0 4px}
+html[data-modo=capcut] .g2 .cp{grid-template-columns:minmax(0,1fr) auto}
+.menu span{white-space:nowrap}
+#palco #nome2{color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-modo=premiere] #nomeP{box-shadow:none;padding-right:0}
+html[data-modo] .l3 select{max-width:130px}
+#abasP .modo{flex:none;margin-left:auto;margin-bottom:4px;align-self:center}
+html[data-modo] #abasP .modo~*{margin-left:0}
+html[data-modo] #abasP button{min-height:0}
+/* ---- ajustes finos ---- */
+.miolo{overflow-x:hidden}#mesa{min-width:0}
+html[data-modo] #proj .rodape{display:flex;align-items:center;gap:4px}html[data-modo] #proj .rodape input{flex:0 1 110px;margin:0 6px}html[data-modo] #proj .rodape .imp{margin-left:auto}
+html[data-modo] .cp input[type=color]{min-height:0;height:20px}
+html[data-modo] .lg button{background:none;color:var(--t2);min-height:0}html[data-modo] .lg input{background:none;border-color:transparent}html[data-modo] .lg:hover input{border-color:var(--l)}html[data-modo] .lg input:focus,html[data-modo] .lg.on input{border-color:var(--az);background:var(--f0)}
+html[data-modo] .bl em{text-overflow:clip}
+@container (max-width:34px){html[data-modo] .bl em{visibility:hidden}}
+html[data-modo=capcut] .bl.sel:not(.fixo) em{padding-left:12px}
+html[data-modo=capcut] #topo .sep{display:none}
+html[data-modo=capcut] #abasB{gap:0;padding:0 4px}html[data-modo=capcut] #abasB>[role=tab]{flex:1 0 auto;min-width:44px;padding:0 3px;font-size:11px}
+html[data-modo] .pv{margin-bottom:8px}html[data-modo] :is(#efe,#epi)>input[type=search]{margin-bottom:8px}
+html[data-modo=capcut] #ctl{display:grid;grid-template-columns:auto auto 1fr auto 1fr repeat(3,auto);align-items:center;gap:0 6px;padding:2px 12px 8px}
+html[data-modo=capcut] #ctl :is(.l1,.l3){display:contents}html[data-modo=capcut] #ctl .l3>span{display:none}
+html[data-modo=capcut] #barra{grid-column:1/-1;grid-row:1;margin:4px 0}
+html[data-modo=capcut] #tempo{grid-area:2/1;margin:0;font-size:12px}html[data-modo=capcut] #total{grid-area:2/2;margin:0;font-size:12px}html[data-modo=capcut] #total::before{content:"/ "}
+html[data-modo=capcut] #ctl .tr{grid-area:2/4;min-height:34px}html[data-modo=capcut] #ajuste{grid-area:2/6}html[data-modo=capcut] #veloc{grid-area:2/7}html[data-modo=capcut] #ctl label{grid-area:2/8;min-width:0}
+html[data-modo=capcut] #ctl select{min-height:26px;font-size:12px;padding:0 4px;max-width:104px;background:none;border-color:transparent;color:var(--t2)}html[data-modo=capcut] #ctl select:hover{background:var(--f3);color:var(--t)}
+html[data-modo=capcut] #palco>.abas{min-height:34px}
+@media(max-width:1500px){html[data-modo=capcut] #segura{max-width:62px}html[data-modo=capcut] #ajuste{max-width:70px}}
+#proj:not([hidden]){display:flex;flex-direction:column}#proj>*{flex:none}html[data-modo] #proj .rodape{margin-top:auto}
+html[data-modo] input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--lc) var(--a,0%),var(--az) 0 var(--p,0%),var(--lc) 0)}
+@media(max-width:1500px){html[data-grade=padrao]{--wB:35vw}}
+#palco{container-type:inline-size}
+@container (max-width:520px){html[data-modo=capcut] #ctl{grid-template-columns:1fr auto auto}html[data-modo=capcut] #ctl{row-gap:2px}html[data-modo=capcut] #ctl{grid-template-columns:auto auto 1fr}html[data-modo=capcut] #tempo{grid-area:2/1;justify-self:start}html[data-modo=capcut] #total{grid-area:2/2}html[data-modo=capcut] #ctl .tr{grid-area:2/3;justify-self:end}html[data-modo=capcut] #ajuste{grid-area:3/1;justify-self:start}html[data-modo=capcut] #veloc{grid-area:3/2}html[data-modo=capcut] #ctl label{grid-area:3/3}html[data-modo=capcut] #segura{max-width:104px}html[data-modo=capcut] #ajuste{max-width:104px}}
+html[data-modo] .bl.sel{outline:2px solid var(--selb);outline-offset:-2px}
+html[data-modo=premiere] :is(#dir,#som) .g2:has(>.cp){grid-template-columns:minmax(0,1fr)}
+#tc3[hidden]{display:none!important}
+#epi .lk{flex-wrap:nowrap;overflow-x:auto}#epi .lk button{flex:none}
+html[data-modo=capcut] .g2:has(select){grid-template-columns:minmax(0,1fr)}

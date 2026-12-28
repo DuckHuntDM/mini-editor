@@ -44,10 +44,10 @@ Depois de escrever, confira com `node tools/perfil.mjs <id>`. Um campo desconhec
 | `clientes` | Pastas de cliente que usam esta skill. O vídeo dentro delas já abre com o perfil. |
 | `videos` | Começo do nome da pasta do vídeo. Serve para separar duas skills do mesmo cliente; ganha o começo mais longo. |
 | `formato` | Largura e altura, usadas ao criar projetos com `--skill`. |
-| `painel.abas` | Ordem das abas do meio. A primeira abre sozinha. Opções: `Skill`, `Projeto`, `Efeitos`, `Epidemic Sound`. |
-| `painel.abaEsquerda` | `Controles de efeito`, `Texto` ou `Original`. |
+| `painel.abas` | Modo Premiere: ordem das abas de cada janela. A primeira da lista já vem aberta. Opções: `Skill`, `Projeto`, `Efeitos`, `Epidemic Sound`. O modo CapCut usa a ordem dele. |
+| `painel.abaEsquerda` | Modo Premiere: `Controles de efeito`, `Texto` ou `Original` (aparece como Origem). |
 | `painel.fechados` | Grupos que começam recolhidos em Controles de efeito, pelo título. |
-| `painel.larguras` | Tamanho dos painéis em % da janela. O que a pessoa arrastar depois fica guardado por skill. |
+| `painel.larguras` | Só `timeline` vale hoje, no modo Premiere: altura em % da janela. O que a pessoa arrastar depois fica guardado por skill e por modo. |
 | `area` | Área segura que já abre ligada: `shorts`, `reels`, `tiktok` ou `todas`. |
 | `cores` | Cores oferecidas em todo seletor de cor (até 16). |
 | `legenda` | `fam` (Montserrat, Poppins, Roboto, Lora), `tam`, `peso`, `cor`, `corFundo`, `estilo` (sombra, contorno, caixa), `anim` (vazio, pop, sobe), `y`, `yInsert` (altura quando há insert), `sombra`, `sombraOp`, `caixaAlta`, `oculta`. |

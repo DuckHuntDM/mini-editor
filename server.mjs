@@ -356,6 +356,12 @@ const rotas = {
   },
   'GET /api/midia': async q => listarMidia(q.get('dir')),
   'POST /api/base': async q => { const { arquivo, bruto, ...r } = await prepararBase(q.get('dir')); return r; },
+  // folha com quadros do vídeo-base, para as miniaturas da timeline: no máximo 600, um por segundo nos vídeos curtos
+  'GET /api/filme': async q => {
+    const { bruto, w, h, dur, quadros } = await prepararBase(q.get('dir')), i = await sonda(bruto), D = i.dur || dur, passo = Math.max(1, D / 600), n = Math.max(1, Math.floor(D / passo)), H = 72, W = Math.max(16, Math.round(H * i.w / i.h / 2) * 2), col = 20, k = 'filme_' + await chave(bruto, [passo, W, H, col]), f = path.join(CACHE, k + '.jpg');
+    await unico(k, async () => { if (await existe(f)) return; const t = path.join(CACHE, k + '.tmp.jpg'); await naFila(() => ff([...(D > 400 ? ['-skip_frame', 'nokey'] : []), '-threads', '4', '-i', bruto, '-an', '-vf', `fps=1/${D < 1 ? D / 2 : passo},scale=${W}:${H},tile=${col}x${Math.ceil(n / col)}`, '-frames:v', '1', '-q:v', '4', t])); await fsp.rename(t, f); });
+    return { url: '/cache/' + k + '.jpg', w: W, h: H, col, n, passo };
+  },
   'POST /api/clipe': async q => prepararClipe(q.get('dir'), q.get('src')),
   // máscaras de blur dos rostos no trecho usado de um insert
   'POST /api/blur': async q => {
