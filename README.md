@@ -142,17 +142,30 @@ Todo bloco pode ser arrastado: legendas, transições, sons de transição, câm
 - puxado pela borda: encurta ou recupera quadros cortados.
 Vídeo e voz andam sempre juntos. O botão de corrente (Mover junto) faz legendas, inserts e efeitos acompanharem o pedaço; a trilha de fundo fica no lugar.
 
+## Só o que está selecionado
+Clique em qualquer elemento e o painel mostra apenas os controles dele: insert, legenda, áudio, transição, câmera ou pedaço do vídeo. Com um pedaço do vídeo selecionado, posição, cor e volume da voz valem só para ele. O botão "Vídeo inteiro" (ou um clique num ponto vazio da timeline) abre os ajustes gerais. Na tela, arrastar uma legenda move só ela; com Alt, move todas.
+
+## Partes de um insert
+Selecione um insert de imagem e use "Separar texto, imagens e fundo". Cada parte vira um item na lista e pode ser clicada na tela:
+- **Texto**: escreva outro, mude fonte, tamanho, cor e destaque (`*entre asteriscos*`);
+- **Imagem**: mova, aumente, dê zoom ou troque o arquivo, com o fundo parado;
+- **Fundo**: troque ou dê zoom sem mexer no resto.
+O arquivo original não muda, e "Voltar ao insert original" desfaz tudo. A leitura do texto usa o leitor do Windows, sem internet: confira os acentos. Texto que faz parte de um print continua sendo imagem. Fica guardado em `pecas`, no item.
+
 ## Original
 A aba Original toca os arquivos brutos da pasta do vídeo. "Achar a fala do cursor" compara o som e abre o bruto no mesmo ponto. Marque Entrada (I) e Saída (O), escolha o trecho da montagem e use "Substituir trecho" ou "Inserir no cursor". O trecho entra em qualidade total, com a cor do projeto e o volume da voz. As legendas não são refeitas: confira as do trecho.
 
+## Posição do vídeo base
+Clique no vídeo na timeline (Ctrl + clique soma pedaços, Shift + clique pega o intervalo) e arraste na tela para reposicionar; a roda do mouse muda o zoom. O painel tem X, Y, Zoom, "Preencher a tela" e "Voltar ao normal". "Separar nos cortes" transforma cada corte da edição em um pedaço. Fica guardado em `base.partes`: `[início, fim, null, { z, x, y, cor, vol }]`.
+
 ## Seguir o rosto
-Em Efeitos, Câmera. Vale na frase do cursor ou no vídeo inteiro, com zoom, suavidade, força e altura do rosto. Na primeira vez o editor procura o rosto (cerca de 5 s por minuto de vídeo) e guarda o resultado. Funciona junto com os outros movimentos. "Posição do rosto" (esquerda, centro ou direita) deixa espaço para um painel ao lado. No vídeo deitado, os efeitos de câmera só param em imagens que tampam a tela toda.
+Em Efeitos, Câmera. Vale no vídeo inteiro ou, se houver pedaços do vídeo selecionados, só neles, com zoom, suavidade, força e altura do rosto. Na primeira vez o editor procura o rosto (cerca de 5 s por minuto de vídeo) e guarda o resultado. Funciona junto com os outros movimentos. "Posição do rosto" (esquerda, centro ou direita) deixa espaço para um painel ao lado. No vídeo deitado, os efeitos de câmera só param em imagens que tampam a tela toda.
 
 ## Área segura
 Ao lado dos botões de tocar: YouTube Shorts, Instagram Reels, TikTok ou todas juntas, com os botões e textos de cada app por cima. Só aparece na prévia. As margens são aproximadas, porque os apps mudam; os números estão em `web/areas.js`.
 
 ## Transições
-O "Volume geral das transições" fica no painel do vídeo, no de cada transição e no começo da trilha A2. Ele multiplica o volume de todas.
+O "Volume geral das transições" fica no painel do vídeo e no começo da trilha A2. Ele multiplica o volume de todas.
 
 No painel Efeitos, passe o mouse para ver e ouvir antes de aplicar. Cada transição já vem com som próprio (`web/sons`, gerados por `tools/sons.mjs`), na trilha "Som transições". Dá para mudar o volume e o tom (em semitons, sem mudar a duração), desligar ou trocar por outro efeito nos Controles de efeito. Ao trocar o efeito, o som novo toca na hora e é nivelado para não sair baixo; mudar o tipo da transição volta para o som padrão dela. Todo áudio da timeline tem "Fade no início" e "Fade no fim" separados.
 

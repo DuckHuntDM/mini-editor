@@ -1,17 +1,28 @@
 // Cortes do vídeo principal. P.base.partes = [[quadro inicial, quadro final], …] do vídeo-base, na ordem em que tocam; sem partes, toca inteiro.
 // Um pedaço [0, n, 'v'] é um vazio de n quadros: tela preta, sem voz.
 // P.base.extras = trechos trazidos de outros arquivos; ficam no fim do vídeo-base, a partir do quadro extras[0].q.
+// Um pedaço pode ter ajustes próprios: [ini, fim, null, { z: zoom, x, y: deslocamento em pontos da tela, cor, vol: volume da voz }].
 // O arquivo nunca é alterado: prévia, exportação e som usam este mapa.
+const com = (p, a, b) => p[3] ? [a, b, null, { ...p[3] }] : [a, b];
+export function enquadreEm(P, t) { let s = 0; const L = P.base.partes || []; for (let i = 0; i < L.length; i++) { s += (L[i][1] - L[i][0]) / P.fps; if (t < s - 1e-4 || i === L.length - 1) return L[i][3] || null; } return null; }
+// muda o enquadramento dos pedaços I; f recebe { z, x, y } e altera
+export function enquadra(P, durFonte, I, f) { const L = P.base.partes?.length ? P.base.partes : P.base.partes = [[0, Math.round(durFonte * P.fps)]]; for (const i of I) { const p = L[i]; if (!p || p[2] === 'v') continue; const q = { z: 1, x: 0, y: 0, ...p[3] }; f(q); L[i] = Math.abs(q.z - 1) < 1e-4 && !q.x && !q.y && !q.cor && (q.vol ?? 1) === 1 ? [p[0], p[1]] : [p[0], p[1], null, q]; } }
+// emendas do vídeo-base (segs) que ainda estão dentro de um pedaço; separa = true divide nelas, sem mudar o que toca
+export function cortesDaBase(P, durFonte, separa) {
+  const C = []; let q = 0; for (const s of P.base.segs || []) C.push(q += s[1]); C.pop(); let n = 0; const L = P.base.partes?.length ? P.base.partes : [[0, Math.round(durFonte * P.fps)]], N = [];
+  for (const p of L) { if (p[2] === 'v') { N.push(p); continue; } let a = p[0]; for (const c of C) if (c > a && c < p[1]) { N.push(com(p, a, c)); a = c; n++; } N.push(com(p, a, p[1])); }
+  if (separa) P.base.partes = N; return n;
+}
 export function pedacos(P, durFonte) {          // [{ i, a, b (segundos no arquivo), s, e (segundos na timeline) }]
   const L = P.base.partes; if (!L?.length) return [{ i: 0, a: 0, b: durFonte, s: 0, e: durFonte }];
-  let t = 0; const X = P.base.extras?.[0]?.q ?? Infinity; return L.map(([x, y, v], i) => { const a = x / P.fps, b = x >= X ? y / P.fps : Math.min(y / P.fps, durFonte), o = { i, a, b, s: t / P.fps, e: t / P.fps + b - a, v: v === 'v' }; t += y - x; return o; });
+  let t = 0; const X = P.base.extras?.[0]?.q ?? Infinity; return L.map(([x, y, v, aj], i) => { const a = x / P.fps, b = x >= X ? y / P.fps : Math.min(y / P.fps, durFonte), o = { i, a, b, s: t / P.fps, e: t / P.fps + b - a, v: v === 'v' }; if ((aj?.vol ?? 1) !== 1) o.vol = aj.vol; t += y - x; return o; });
 }
 export const duracao = (P, durFonte) => pedacos(P, durFonte).at(-1).e;
 // instante da timeline → instante no arquivo
 export function naFonte(P, t) { const L = P.base.partes; if (!L?.length) return t; let s = 0; for (let i = 0; i < L.length; i++) { const d = (L[i][1] - L[i][0]) / P.fps; if (t < s + d - 1e-4 || i === L.length - 1) return L[i][0] / P.fps + Math.max(0, t - s); s += d; } }
 export function divideBase(P, durFonte, t) {     // corta no quadro t; devolve o índice do pedaço da direita, ou -1 se ali já é um corte
   const L = P.base.partes?.length ? P.base.partes.map(x => [...x]) : [[0, Math.round(durFonte * P.fps)]], q = Math.round(t * P.fps); let s = 0;
-  for (let i = 0; i < L.length; i++) { const [a, b, v] = L[i], k = q - s; if (k > 0 && k < b - a) { L.splice(i, 1, ...(v ? [[0, k, v], [0, b - a - k, v]] : [[a, a + k], [a + k, b]])); P.base.partes = L; return i + 1; } s += b - a; } return -1;
+  for (let i = 0; i < L.length; i++) { const [a, b, v] = L[i], k = q - s; if (k > 0 && k < b - a) { L.splice(i, 1, ...(v ? [[0, k, v], [0, b - a - k, v]] : [com(L[i], a, a + k), com(L[i], a + k, b)])); P.base.partes = L; return i + 1; } s += b - a; } return -1;
 }
 // tira um pedaço, fecha o espaço e puxa o que vem depois
 export function tiraParte(P, durFonte, i) {
@@ -76,8 +87,8 @@ export function trocaTrecho(P, durFonte, a, b, novo, tiraLeg) {
 }
 // puxa a borda de um pedaço: d em quadros, positivo = pedaço maior (recupera o que tinha sido cortado). Devolve o índice do pedaço
 export function esticaParte(P, durFonte, i, lado, d) {
-  if (!P.base.partes?.length) P.base.partes = [[0, Math.round(durFonte * P.fps)]]; const [x, y, v] = P.base.partes[i], p = pedacos(P, durFonte)[i], [mi, ma] = limites(P, durFonte, i); d = Math.round(d);
-  if (d > 0) { d = Math.min(d, v ? Math.round(durFonte * P.fps) - y : lado === 's' ? x - mi : ma - y); if (d <= 0) return i; const t = lado === 's' ? p.s : p.e, k = trocaTrecho(P, durFonte, t, t, v ? [0, d, 'v'] : lado === 's' ? [x - d, x] : [y, y + d]), a = Math.min(k, lado === 's' ? k : k - 1); P.base.partes.splice(a, 2, v ? [0, y + d, 'v'] : lado === 's' ? [x - d, y] : [x, y + d]); return a; }
+  if (!P.base.partes?.length) P.base.partes = [[0, Math.round(durFonte * P.fps)]]; const eu = P.base.partes[i], [x, y, v] = eu, p = pedacos(P, durFonte)[i], [mi, ma] = limites(P, durFonte, i); d = Math.round(d);
+  if (d > 0) { d = Math.min(d, v ? Math.round(durFonte * P.fps) - y : lado === 's' ? x - mi : ma - y); if (d <= 0) return i; const t = lado === 's' ? p.s : p.e, k = trocaTrecho(P, durFonte, t, t, v ? [0, d, 'v'] : lado === 's' ? [x - d, x] : [y, y + d]), a = Math.min(k, lado === 's' ? k : k - 1); P.base.partes.splice(a, 2, v ? [0, y + d, 'v'] : lado === 's' ? com(eu, x - d, y) : com(eu, x, y + d)); return a; }
   d = Math.min(-d, y - x - 1); if (d <= 0) return i; const k = divideBase(P, durFonte, lado === 's' ? p.s + d / P.fps : p.e - d / P.fps); tiraParte(P, durFonte, lado === 's' ? k - 1 : k); return i;
 }
 // até onde as bordas do pedaço podem ir no arquivo

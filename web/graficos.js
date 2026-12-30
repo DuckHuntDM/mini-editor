@@ -87,7 +87,7 @@ const D = {
   },
 };
 export const CAMPOS = {
-  texto: { nome: 'Texto livre', c: [['texto', 'Texto', 'area'], ['fam', 'Fonte', ['Montserrat', 'Poppins', 'Roboto', 'Lora']], ['tam', 'Tamanho', 'num'], ['peso', 'Peso', ['400', '600', '700', '800', '900']], ['cor', 'Cor', 'cor'], ['fundo', 'Fundo', 'cor?'], ['contorno', 'Contorno', 'num'], ['corContorno', 'Cor do contorno', 'cor'], ['max', 'Largura máxima', 'num']] },
+  texto: { nome: 'Texto livre', c: [['texto', 'Texto', 'area'], ['fam', 'Fonte', ['Montserrat', 'Poppins', 'Roboto', 'Lora', 'Cormorant Garamond', 'DM Sans']], ['tam', 'Tamanho', 'num'], ['peso', 'Peso', ['400', '600', '700', '800', '900']], ['cor', 'Cor', 'cor'], ['fundo', 'Fundo', 'cor?'], ['contorno', 'Contorno', 'num'], ['corContorno', 'Cor do contorno', 'cor'], ['max', 'Largura máxima', 'num']] },
   headline: { nome: 'Headline em duas linhas', c: [['l1', 'Linha 1', 'txt'], ['l2', 'Linha 2', 'txt'], ['cor', 'Cor', ['verde', 'laranja', 'lilas']]] },
   headline_ads: { nome: 'Headline vermelha', c: [['texto', 'Texto', 'area'], ['tam', 'Tamanho', 'num'], ['cor', 'Cor', 'cor']] },
   label: { nome: 'Rótulo', c: [['texto', 'Texto', 'txt'], ['cor', 'Cor', 'cor?']] },
@@ -108,4 +108,4 @@ export function grafico(g, dados) { const k = g + JSON.stringify(dados || {}); l
 export const ANIMADOS = { lower: { ent: .75, sai: .45 }, seguir: { livre: true }, ...Object.fromEntries(Object.keys(DESENHOS).map(g => [g, { livre: true }])) };
 export const graficoEm = (i, t) => { const A = ANIMADOS[i.g]; if (!A) return grafico(i.g, i.dados); if (A.livre) return D[i.g](i.dados || {}, Math.max(0, t - i.s) + 1 / 30, i.e - t); const p = Math.min(1, Math.max(0, Math.min((t - i.s + 1 / 30) / Math.max(.05, +(i.dados?.dEnt ?? A.ent)), (i.e - t) / Math.max(.05, +(i.dados?.dSai ?? A.sai))))); return p >= 1 ? grafico(i.g, i.dados) : D[i.g](i.dados || {}, p); };
 export const limpaCache = () => cache.clear();
-export async function carregaFontes() { const f = ['600 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Montserrat', '500 40px Montserrat', '600 40px Poppins', '400 40px Roboto', '700 40px Roboto', '900 40px Roboto', '700 40px Lora', ...FONTES_C]; await Promise.all(f.map(x => document.fonts.load(x).catch(() => { }))); limpaCache(); }
+export async function carregaFontes() { const f = ['600 40px Montserrat', '700 40px Montserrat', '800 40px Montserrat', '900 40px Montserrat', '400 40px Montserrat', '500 40px Montserrat', '600 40px Poppins', '400 40px Roboto', '700 40px Roboto', '900 40px Roboto', '700 40px Lora', ...FONTES_C, '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"', '500 40px "DM Sans"']; await Promise.all(f.map(x => document.fonts.load(x).catch(() => { }))); limpaCache(); }

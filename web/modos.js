@@ -43,7 +43,7 @@ export function traduz(vis, foco, G) {
   return R;
 }
 // subaba de cada seção das propriedades (modo CapCut), pelo título. 0 = primeira subaba do tipo
-export const BASE = { itens: o => o.tipo === 'grafico' ? 'Texto' : o.tipo === 'imagem' ? 'Imagem' : 'Vídeo', legendas: () => 'Legenda', audios: () => 'Áudio', transicoes: () => 'Transição', camera: () => 'Câmera', varios: () => 'Seleção', nada: () => 'Projeto' };
-export const SUB = { itens: { 'Blur de rosto': 'Blur', 'Substituir arquivo': 0, 'Animação': 'Animação', 'Posição': 0 }, transicoes: { 'Som da transição': 'Som' }, audios: { Tratamento: 'Tratamento' }, camera: { Keyframes: 'Keyframes' }, legendas: {}, varios: {}, nada: { Voz: 'Áudio', Tratamento: 'Áudio', 'Masterização do som final': 'Áudio', 'Transições': 'Áudio', 'Zoom automático por frase': 0, 'Estilo das legendas': 'Legendas' } };
+export const BASE = { itens: o => o.tipo === 'grafico' ? 'Texto' : o.tipo === 'imagem' ? 'Imagem' : 'Vídeo', legendas: () => 'Legenda', audios: () => 'Áudio', transicoes: () => 'Transição', camera: () => 'Câmera', varios: () => 'Seleção', base: () => 'Vídeo', nada: () => 'Projeto' };
+export const SUB = { itens: { 'Blur de rosto': 'Blur', 'Substituir arquivo': 0, 'Animação': 'Animação', 'Posição': 0 }, transicoes: { 'Som da transição': 'Som' }, audios: { Tratamento: 'Tratamento' }, camera: { Keyframes: 'Keyframes' }, legendas: {}, varios: {}, base: { Voz: 'Áudio', Tratamento: 'Áudio' }, nada: { Voz: 'Áudio', Tratamento: 'Áudio', 'Masterização do som final': 'Áudio', 'Transições': 'Áudio', 'Zoom automático por frase': 0, 'Estilo das legendas': 'Legendas' } };
 // tecla com os modificadores; Shift + número usa a tecla física, porque o caractere muda com o teclado
 export const combo = e => (e.ctrlKey || e.metaKey ? 'ctrl+' : '') + (e.altKey ? 'alt+' : '') + (e.shiftKey ? 'shift+' : '') + (e.shiftKey && /^Digit\d$/.test(e.code || '') ? e.code[5] : e.key.toLowerCase());

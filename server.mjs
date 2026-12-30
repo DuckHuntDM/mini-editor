@@ -264,9 +264,9 @@ async function sonsDoTrecho(dir, P, de, dur) {
 // n = posição da entrada da voz no ffmpeg; os outros sons vêm logo depois
 function grafoSom(ex, fontes, temVoz, vol, dur, n, limita, partes, de = 0) {
   const f = []; if (temVoz && partes) {         // vídeo cortado: junta os pedaços da voz, com 6 ms de fade em cada emenda para não estalar
-    const J = []; for (const p of partes) { const u = J.at(-1); if (u && !u.v && !p.v && Math.abs(u.b - p.a) < .001) u.b = p.b; else J.push({ a: p.a, b: p.b, v: p.v }); }
+    const J = []; for (const p of partes) { const u = J.at(-1); if (u && !u.v && !p.v && Math.abs(u.b - p.a) < .001 && (u.vol ?? 1) === (p.vol ?? 1)) u.b = p.b; else J.push({ a: p.a, b: p.b, v: p.v, vol: p.vol }); }
     f.push(`[${n}:a]aresample=async=1:first_pts=0,aformat=channel_layouts=stereo:sample_rates=48000,apad=pad_dur=1,volume=${+vol},asplit=${J.length}${J.map((_, i) => `[v${i}]`).join('')}`);
-    J.forEach((p, i) => { const d = p.b - p.a; f.push(`[v${i}]atrim=${p.a}:${p.b},asetpts=PTS-STARTPTS${p.v ? ',volume=0' : ''}${i ? ',afade=t=in:d=0.006' : ''}${i < J.length - 1 ? `,afade=t=out:st=${Math.max(0, d - .006)}:d=0.006` : ''}[w${i}]`); });
+    J.forEach((p, i) => { const d = p.b - p.a; f.push(`[v${i}]atrim=${p.a}:${p.b},asetpts=PTS-STARTPTS${p.v ? ',volume=0' : p.vol != null ? ',volume=' + +p.vol : ''}${i ? ',afade=t=in:d=0.006' : ''}${i < J.length - 1 ? `,afade=t=out:st=${Math.max(0, d - .006)}:d=0.006` : ''}[w${i}]`); });
     f.push(`${J.map((_, i) => `[w${i}]`).join('')}concat=n=${J.length}:v=0:a=1,atrim=${de}:${de + dur},asetpts=PTS-STARTPTS[a0]`);
   } else if (temVoz) f.push(`[${n}:a]aresample=async=1:first_pts=0,volume=${+vol}[a0]`); const r = temVoz ? ['[a0]'] : [];
   fontes.forEach((p, j) => { const u = ex.map((a, i) => a.abs === p ? `[e${i}]` : '').filter(Boolean); f.push(`[${j + n + 1}:a]asplit=${u.length}${u.join('')}`); });
@@ -367,6 +367,12 @@ const rotas = {
   'POST /api/blur': async q => {
     const p = await resolver(q.get('dir'), q.get('src')), a = Math.max(0, +q.get('a') || 0), d = Math.min(180, Math.max(.1, +q.get('d') || 5)), k = 'blur_' + await chave(p, [a, d, 1]), f = path.join(CACHE, k + '.json');
     await unico(k, async () => { if (await existe(f)) return; const t = f + '.tmp'; await naFila(() => roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'borrar.py'), p, t, String(a), String(d)])); await fsp.rename(t, f); }); return JSON.parse(await fsp.readFile(f, 'utf8'));
+  },
+  // separa um insert de imagem em fundo, imagens e textos. As partes ficam em midia/partes do projeto; a imagem original não muda
+  'POST /api/separar': async q => {
+    const dir = permitido(q.get('dir')), p = await resolver(dir, q.get('src')), k = await chave(p, 'partes2'), pasta = path.join(dir, 'midia', 'partes'), f = path.join(pasta, k + '.json');
+    await unico(k, async () => { if (await existe(f)) return; await fsp.mkdir(pasta, { recursive: true }); const r = String(await naFila(() => roda(python(), ['-X', 'utf8', path.join(AQUI, 'tools', 'separar.py'), p, pasta, k]))); await fsp.writeFile(f + '.tmp', r); await fsp.rename(f + '.tmp', f); });
+    const r = JSON.parse(await fsp.readFile(f, 'utf8')), em = s => s && 'midia/partes/' + s; r.fundo = em(r.fundo); for (const l of r.L) l.src = em(l.src); return r;
   },
   'GET /api/resolver': async q => ({ url: '/media?p=' + encodeURIComponent(await resolver(q.get('dir'), q.get('src'))) }),
   'POST /api/upload': async (q, req) => {

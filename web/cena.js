@@ -1,6 +1,6 @@
 // Desenha UM quadro do projeto. Usado igual pela prévia e pela exportação.
 import { Fx } from './fx.js'; import { Cor, neutra } from './cor.js'; import { matriz, ponto } from './estab.js';
-import { grafico, graficoEm, fonte, meio } from './graficos.js'; import { naFonte, vazioEm } from './partes.js';
+import { grafico, graficoEm, fonte, meio } from './graficos.js'; import { monta } from './pecas.js'; import { naFonte, vazioEm, enquadreEm } from './partes.js';
 
 export const lim = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -9,7 +9,7 @@ const noAr = (o, t) => t >= o.s - 1e-4 && t < o.e - 1e-4;
 export const dims = f => [f.displayWidth || f.videoWidth || f.naturalWidth || f.width, f.displayHeight || f.videoHeight || f.naturalHeight || f.height];
 
 export const gancho = (P, t) => P.itens.find(i => i.gancho && !i.oculto && noAr(i, t));
-const natural = (i, src, t) => i.tipo === 'grafico' ? graficoEm(i, t) : src?.(i);
+const natural = (i, src, t) => i.tipo === 'grafico' ? graficoEm(i, t) : i.pecas ? monta(i, src?.(i)) : src?.(i);
 // caixa do item; inserts "colados" acompanham a headline do gancho, como nas skills
 export function caixa(P, i, src) {
   let { x = 0, y = 0, w = P.w, h } = i;
@@ -43,6 +43,11 @@ export function chaves(b, t) {                // valor interpolado dos keyframes
   const a = K[i < 0 ? K.length - 1 : Math.max(0, i - 1)], c = i < 0 ? a : K[i], q = c === a || c.t === a.t ? 0 : lim((t - a.t) / (c.t - a.t), 0, 1), e = (CURVAS[c.c] || CURVAS.suave)(q);
   for (const n in v) v[n] = mix(a[n] ?? v[n], c[n] ?? v[n], e); return v;
 }
+// altura média do rosto no vídeo: diz onde ele fica na tela com insert, quando a skill não gravou o caminho
+const medias = new WeakMap(); function meioRosto(P, ros) { if (!medias.has(ros)) { const y = ros.flatMap(s => s.p || []).map(p => p[1]).sort((a, b) => a - b); medias.set(ros, y.length ? y[y.length >> 1] : null); } const y = medias.get(ros); return y == null ? null : y * P.w / (P.w < P.h ? 1080 : 1920); }
+export const altInsert = (P, trk, ty = P.auto.insert?.ty) => { const y = trk?.ros && meioRosto(P, trk.ros); return y == null || ty == null ? null : Math.round(ty + y - (P.auto.livre.ty ?? P.h * .32)); };
+// sem insert: 40% da altura, ou o mais perto disso que deixe folga na imagem para acompanhar o rosto para cima e para baixo
+export const altLivre = (P, trk, z) => { const y = trk?.ros && meioRosto(P, trk.ros), a = P.h * .4, g = Math.min(P.h * .035, (P.h - P.h / z) / 2); return Math.round(y == null || z <= 1 ? a : lim(a, (y - (P.h - P.h / z) + g) * z, (y - g) * z)); };
 export function camera(P, trk, t) {
   const A = P.auto, h = gancho(P, t), ins = layoutAtivo(P, t), m = h && A.gancho ? A.gancho : ins && A.insert ? A.insert : A.livre;
   let par = 0; for (const [s, q] of A.trocas || []) { if (s <= t + 1e-4) par = q; else break; }
@@ -52,7 +57,7 @@ export function camera(P, trk, t) {
     const u = t - b.s, k = chaves(b, u);
     if (b.segue) {                              // segue o rosto: o peso entra e sai suave, para não dar tranco
       const e = b.suaviza ?? .4, w = e > 0 ? CURVAS.suave(lim(Math.min(b.s < .02 ? 1 : u / e, b.solta ? 1 : (b.e - t) / e), 0, 1)) : 1, p = segueEm(P, trk, t, b.suav ?? .2); z *= mix(1, k.z, w);
-      if (p) { const f = w * (b.forca ?? 1); fx = mix(fx, p[0], f); tx = mix(tx, b.lado ?? P.w / 2, f); if (m === A.livre) { fy = mix(fy, p[1], f); ty = mix(ty, b.alt ?? P.h * .4, f); } } dx += k.dx * w; dy += k.dy * w; r += k.r * w * Math.PI / 180; continue;
+      if (p) { const f = w * (b.forca ?? 1); fx = mix(fx, p[0], f); tx = mix(tx, b.lado ?? P.w / 2, f); if (m === A.livre) { fy = mix(fy, p[1], f); ty = mix(ty, b.alt ?? altLivre(P, trk, z), f); } else if (!trk.base) { const a = b.altI ?? altInsert(P, trk, ty); if (a != null) { fy = mix(fy, p[1], f); ty = mix(ty, a, f); } } } dx += k.dx * w; dy += k.dy * w; r += k.r * w * Math.PI / 180; continue;
     }
     z *= k.z; dx += k.dx; dy += k.dy; r += k.r * Math.PI / 180;
     if (b.tremor) { const q = b.tremor * Math.min(1, u / .12, (b.e - t) / .12), v = (b.vel ?? 1) * t; dx += ruido(v, 1) * 26 * q; dy += ruido(v, 4) * 26 * q; r += ruido(v, 9) * .018 * q; z *= 1 + .035 * q; }
@@ -60,6 +65,7 @@ export function camera(P, trk, t) {
   if (r) z *= Math.cos(r) + Math.abs(Math.sin(r)) * P.h / P.w;
   let x0 = lim(fx - tx / z, 0, Math.max(0, P.w - P.w / z)), y0 = fy - ty / z; if (!m.solto) y0 = lim(y0, 0, Math.max(0, P.h - P.h / z));
   x0 = z >= 1 ? lim(x0 - dx / z, 0, P.w - P.w / z) : x0 - dx / z; y0 -= dy / z; if (!m.solto && z >= 1) y0 = lim(y0, 0, P.h - P.h / z);
+  const q = enquadreEm(P, t); if (q) { z *= q.z; x0 -= (P.w / 2 * (1 - q.z) + q.x) / z; y0 -= (P.h / 2 * (1 - q.z) + q.y) / z; }      // posição e zoom do pedaço, por cima da câmera
   return { z, x0, y0, r };
 }
 
@@ -112,7 +118,7 @@ export class Cena {
   desenha(ctx, P, trk, t, src) {
     const { w: W, h: H } = P, a = this.a; a.setTransform(1, 0, 0, 1, 0, 0); a.globalAlpha = 1; a.globalCompositeOperation = 'source-over'; a.fillStyle = '#000'; a.fillRect(0, 0, W, H); a.imageSmoothingQuality = 'high';
     const f0 = vazioEm(P, t) ? null : src('base'); if (f0) {
-      const { z, x0, y0, r } = camera(P, trk, t), [fw, fh] = dims(f0), f = this.semCor || neutra(P.cor) ? f0 : this.cor.aplica(f0, P.cor, fw, fh), M = firme(P, trk, t); a.save(); if (r) { a.translate(W / 2, H / 2); a.rotate(r); a.translate(-W / 2, -H / 2); }
+      const { z, x0, y0, r } = camera(P, trk, t), [fw, fh] = dims(f0), CB = enquadreEm(P, t)?.cor ?? P.cor, f = this.semCor || neutra(CB) ? f0 : this.cor.aplica(f0, CB, fw, fh), M = firme(P, trk, t); a.save(); if (r) { a.translate(W / 2, H / 2); a.rotate(r); a.translate(-W / 2, -H / 2); }
       const X = -x0 * z, Y = -y0 * z, w = W * z, h = H * z;                              // estica a borda quando a pessoa é deslocada
       if (M) {                                                                           // quadro firme: recorta na moldura e estica só a faixa que faltar
         const poe = (x, y, l, e, kx, ky, oy) => { a.save(); a.beginPath(); a.rect(x, y, l, e); a.clip(); a.translate(X, oy); a.scale(kx, ky); a.transform(...M); a.drawImage(f, 0, 0, W, H); a.restore(); };
