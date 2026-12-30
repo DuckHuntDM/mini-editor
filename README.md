@@ -146,7 +146,7 @@ Vídeo e voz andam sempre juntos. O botão de corrente (Mover junto) faz legenda
 A aba Original toca os arquivos brutos da pasta do vídeo. "Achar a fala do cursor" compara o som e abre o bruto no mesmo ponto. Marque Entrada (I) e Saída (O), escolha o trecho da montagem e use "Substituir trecho" ou "Inserir no cursor". O trecho entra em qualidade total, com a cor do projeto e o volume da voz. As legendas não são refeitas: confira as do trecho.
 
 ## Seguir o rosto
-Em Efeitos, Câmera. Vale na frase do cursor ou no vídeo inteiro, com zoom, suavidade, força e altura do rosto. Na primeira vez o editor procura o rosto (cerca de 5 s por minuto de vídeo) e guarda o resultado. Funciona junto com os outros movimentos.
+Em Efeitos, Câmera. Vale na frase do cursor ou no vídeo inteiro, com zoom, suavidade, força e altura do rosto. Na primeira vez o editor procura o rosto (cerca de 5 s por minuto de vídeo) e guarda o resultado. Funciona junto com os outros movimentos. "Posição do rosto" (esquerda, centro ou direita) deixa espaço para um painel ao lado. No vídeo deitado, os efeitos de câmera só param em imagens que tampam a tela toda.
 
 ## Área segura
 Ao lado dos botões de tocar: YouTube Shorts, Instagram Reels, TikTok ou todas juntas, com os botões e textos de cada app por cima. Só aparece na prévia. As margens são aproximadas, porque os apps mudam; os números estão em `web/areas.js`.
@@ -163,7 +163,7 @@ Lâmina (C) divide qualquer item, inclusive o vídeo e a voz, que são cortados 
 Ctrl + clique soma, Shift + clique pega um intervalo, Ctrl+A pega todas, e arrastar a partir de um ponto vazio da timeline laça. Mover, apagar e mudar o estilo valem para o grupo.
 
 ## Vários elementos na tela
-Shift + clique (ou Ctrl + clique) no preview soma ou tira um elemento, e Shift + arrastar laça. Depois, arraste um deles para mover todos, ou use X, Y e Centralizar em Controles de efeito. Também vale para blocos selecionados na timeline. Legendas, trilhas travadas e inserts no espaço do cliente não saem do lugar.
+Shift + clique (ou Ctrl + clique) no preview soma ou tira um elemento, e Shift + arrastar laça. Depois, arraste um deles para mover todos, ou use X, Y e Centralizar em Controles de efeito. Também vale para blocos selecionados na timeline. Legendas, trilhas travadas e inserts presos à headline não saem do lugar. Para não levar o fundo junto, o laço no preview não pega inserts. Inserts selecionados na timeline também mudam de posição, zoom e enquadramento juntos, e "Todos no mesmo lugar" alinha todos.
 
 ## Tratamento de áudio
 Tirar ruído e Tirar reverberação ficam na voz (clique num ponto vazio da timeline) e em cada áudio. Rodam neste PC, sem internet (`tools/tratar_audio.py`). A masterização vale para o som final (voz, trilha e efeitos), entra só na exportação e pode ser ouvida antes no mesmo painel.

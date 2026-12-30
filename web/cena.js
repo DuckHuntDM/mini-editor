@@ -52,7 +52,7 @@ export function camera(P, trk, t) {
     const u = t - b.s, k = chaves(b, u);
     if (b.segue) {                              // segue o rosto: o peso entra e sai suave, para não dar tranco
       const e = b.suaviza ?? .4, w = e > 0 ? CURVAS.suave(lim(Math.min(b.s < .02 ? 1 : u / e, b.solta ? 1 : (b.e - t) / e), 0, 1)) : 1, p = segueEm(P, trk, t, b.suav ?? .2); z *= mix(1, k.z, w);
-      if (p) { const f = w * (b.forca ?? 1); fx = mix(fx, p[0], f); if (m === A.livre) { fy = mix(fy, p[1], f); ty = mix(ty, b.alt ?? P.h * .4, f); } } dx += k.dx * w; dy += k.dy * w; r += k.r * w * Math.PI / 180; continue;
+      if (p) { const f = w * (b.forca ?? 1); fx = mix(fx, p[0], f); tx = mix(tx, b.lado ?? P.w / 2, f); if (m === A.livre) { fy = mix(fy, p[1], f); ty = mix(ty, b.alt ?? P.h * .4, f); } } dx += k.dx * w; dy += k.dy * w; r += k.r * w * Math.PI / 180; continue;
     }
     z *= k.z; dx += k.dx; dy += k.dy; r += k.r * Math.PI / 180;
     if (b.tremor) { const q = b.tremor * Math.min(1, u / .12, (b.e - t) / .12), v = (b.vel ?? 1) * t; dx += ruido(v, 1) * 26 * q; dy += ruido(v, 4) * 26 * q; r += ruido(v, 9) * .018 * q; z *= 1 + .035 * q; }
